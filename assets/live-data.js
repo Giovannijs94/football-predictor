@@ -5,6 +5,8 @@
   const matchesPanel = document.querySelector("#matches .panel");
   const statusText = document.querySelector(".status span");
   const countMetric = document.querySelector("#home .metric .value");
+  const homeTarget = homePanel?.querySelector(".empty")?.parentElement || homePanel;
+  const matchesTarget = matchesPanel?.querySelector(".empty")?.parentElement || matchesPanel;
   let dataset = null;
   const make = (tag, cls, value) => {
     const node = document.createElement(tag);
@@ -53,10 +55,8 @@
   function refreshViews() {
     if (!picker) return;
     const day = picker.value;
-    const homeEmpty = homePanel?.querySelector(".empty");
-    const matchesEmpty = matchesPanel?.querySelector(".empty");
-    if (homeEmpty) renderFixtures(homeEmpty.parentElement, day);
-    if (matchesEmpty) renderFixtures(matchesEmpty.parentElement, day);
+    if (homeTarget) renderFixtures(homeTarget, day);
+    if (matchesTarget) renderFixtures(matchesTarget, day);
     if (countMetric) countMetric.textContent =
       String((dataset?.fixtures || []).filter(f => f.date?.slice(0, 10) === day).length);
   }
