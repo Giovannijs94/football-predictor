@@ -2,44 +2,40 @@
 
 Web app responsive per calendario calcistico, analisi statistica e valutazione dei mercati di Sisal Matchpoint.
 
-## Stato attuale
+## Calendario gratuito senza registrazione
 
-Questa è la prima base frontend (HTML/CSS/JavaScript), con navigazione responsive, selettore di data e viste predisposte per calendario, pronostici, analisi, quote Sisal e storico.
+Il calendario usa i file JSON pubblici del progetto OpenFootball (football.json), senza account, token, chiavi API o pagamenti.
 
-**I dati non sono ancora sufficienti per pubblicare pronostici affidabili.** Non mostriamo quote o pronostici fittizi presentati come reali.
+Competizioni attualmente collegate per la stagione 2026/27:
+- Serie A italiana
+- Premier League inglese
+- Bundesliga tedesca
+- La Liga spagnola
+- Ligue 1 francese
+- Eredivisie olandese
+- Primeira Liga portoghese
 
-## Calendario gratuito
+Il workflow GitHub Actions scarica i file pubblici e aggiorna data/fixtures.json cinque volte al giorno. Il sito legge il file pubblicato tramite GitHub Pages.
 
-Il calendario è stato predisposto per football-data.org, piano Free da €0:
+### Limiti importanti della fonte
 
-- 12 competizioni: Champions League, Premier League, Championship, Bundesliga, Serie A, La Liga, Ligue 1, Eredivisie, Primeira Liga, Serie A brasiliana, Mondiali ed Europei.
-- Calendario, risultati e classifiche; punteggi e calendari possono essere ritardati rispetto al live.
-- Limite: 10 richieste al minuto.
-- Il workflow interroga in una sola richiesta le 12 competizioni per oggi e i 6 giorni successivi.
-- I dati vengono salvati in data/fixtures.json e pubblicati tramite GitHub Pages.
+- OpenFootball è un progetto comunitario, non un servizio con SLA.
+- I file JSON della stagione più recente vengono rigenerati quotidianamente dai dati Football.TXT, ma gli archivi Football.TXT upstream non hanno un aggiornamento automatico giornaliero garantito.
+- Gli orari possono mancare; in quel caso il sito mostra "Orario da definire" e non inventa un orario.
+- La copertura dipende dai file effettivamente presenti nella stagione. In questa versione non sono inclusi file per Champions League, Europa League o altre coppe.
+- I risultati e gli orari non sono un feed live garantito.
 
-### Configurazione richiesta
+Fonte: https://github.com/openfootball/football.json
+Licenza dichiarata dal progetto: CC0 / pubblico dominio.
 
-Serve un account gratuito su https://www.football-data.org/client/register. Dopo la registrazione, copiare il token API e aggiungerlo su GitHub:
+## Stato delle altre funzioni
 
-Repository → Settings → Secrets and variables → Actions → New repository secret
-
-Nome esatto del secret: FOOTBALL_DATA_TOKEN
-
-Il token viene usato solo da GitHub Actions e non viene inserito nel codice pubblico del sito. Non attivare prove o piani a pagamento: per questa integrazione basta il piano Free.
-
-## Limiti noti
-
-- Il piano gratuito copre le 12 competizioni elencate sopra, non tutti i campionati del mondo.
-- Non include quote Sisal, statistiche avanzate, xG, indisponibili e formazioni complete.
-- Le quote Sisal non sono ancora collegate: non mostriamo quote di altri operatori come se fossero Sisal.
+- Quote Sisal non ancora collegate: non mostriamo quote di altri operatori come se fossero Sisal.
+- Statistiche avanzate, xG, indisponibili e formazioni non sono ancora integrate.
 - I pronostici non saranno pubblicati se i dati sono insufficienti.
+- L'app non piazza scommesse e non garantisce vincite.
 
-## Prossime attività
+## Aggiornamento
 
-1. Testare la risposta reale dell'API gratuita e verificare quante partite restituisce.
-2. Verificare un canale autorizzato per le quote esclusivamente Sisal.
-3. Integrare statistiche e formazioni solo da fonti verificabili.
-4. Implementare modello probabilistico, calibrazione, backtest e storico delle selezioni.
-
-L'app non piazza scommesse e non garantisce vincite.
+GitHub Actions → workflow "Aggiorna calendario calcio" → Run workflow.
+Non servono segreti GitHub né registrazioni a servizi esterni.
