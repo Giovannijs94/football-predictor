@@ -29,3 +29,24 @@ Aprire `index.html` in un browser. Per GitHub Pages è possibile pubblicare la r
 ## Nota
 
 Le probabilità sono stime, non garanzie. L'app non piazza scommesse e non garantisce vincite.
+
+ 
+## Collegamento dati — esclusivamente gratuito
+
+Il calendario è predisposto per API-Football sul piano Free: 100 richieste/giorno, limite di 10 richieste/minuto e nessuna carta di credito richiesta per il piano gratuito. Il workflow interroga 7 date (oggi e i 6 giorni successivi) ogni 6 ore: circa 28 richieste/giorno se tutte le esecuzioni partono regolarmente. Restano circa 72 richieste giornaliere per successive verifiche mirate. Il contatore e i limiti vanno comunque controllati nella dashboard del provider.
+
+### Attivazione manuale della chiave gratuita
+
+1. Crea un account API-Football e seleziona esclusivamente il piano **Free / $0**: non scegliere Pro, Ultra, Mega, trial o checkout.
+2. Copia la chiave API dalla dashboard.
+3. Nel repository GitHub apri **Settings → Secrets and variables → Actions → New repository secret**.
+4. Nome: `APISPORTS_KEY`. Valore: la chiave copiata.
+5. Apri **Actions → Aggiorna calendario calcio → Run workflow** per il primo aggiornamento. Poi il workflow si avvierà automaticamente ogni 6 ore.
+
+La chiave non viene salvata nel codice, nei file pubblici o nel browser. Senza il secret il workflow termina senza fare richieste.
+
+### Limiti e trasparenza
+
+- Questa prima integrazione aggiorna il calendario e i risultati. Statistiche dettagliate, infortuni, formazioni e quote richiedono chiamate mirate aggiuntive, che verranno implementate con un budget giornaliero e senza superare il piano gratuito.
+- Le quote Sisal non sono ancora collegate: non mostriamo quote di altri operatori come se fossero Sisal. Il provider indipendente Odds-API.io al momento non accetta nuove iscrizioni gratuite; quindi la sezione resta disattivata finché non troviamo un canale gratuito e consentito.
+- Non vengono piazzate scommesse. Le stime non garantiscono risultati.
