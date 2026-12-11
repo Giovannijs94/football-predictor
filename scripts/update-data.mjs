@@ -1,14 +1,9 @@
 import fs from "node:fs/promises";
 
-const key = process.env.APISPORTS_KEY;
 const outputPath = new URL("../data/fixtures.json", import.meta.url);
-
-if (!key) {
-  console.log("APISPORTS_KEY non configurata. Nessuna chiamata API eseguita e nessun costo generato.");
-  process.exit(0);
-}
-
 const timezone = "Europe/Rome";
+const baseUrl = "https://www.thesportsdb.com/api/v1/json/123/eventsday.php";
+
 const dateInRome = (date) => {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit"
@@ -28,54 +23,67 @@ const dates = Array.from({ length: 7 }, (_, index) => addDays(today, index));
 const allFixtures = [];
 
 for (const date of dates) {
-  const url = new URL("https://v3.football.api-sports.io/fixtures");
-  url.searchParams.set("date", date);
-  url.searchParams.set("timezone", timezone);
+  const url = new URL(baseUrl);
+  url.searchParams.set("d", date);
+  url.searchParams.set("s", "Soccer");
 
-  let response;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    response = await fetch(url, { headers: { "x-apisports-key": key } });
-    if (response.status !== 429 && response.status < 500) break;
-    const wait = Number(response.headers.get("retry-after") || 60);
-    console.log("API temporaneamente occupata (" + response.status + "); attendo " + wait + "s.");
-    await new Promise(resolve => setTimeout(resolve, Math.min(wait, 120) * 1000));
-  }
+  const response = await fetch(url, { headers: { "accept": "application/json" } });
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error("API-Football " + response.status + " per " + date + ": " + body.slice(0, 500));
+    throw new Error("TheSportsDB HTTP " + response.status + " per " + date);
   }
 
   const payload = await response.json();
-  if (payload.errors && Object.keys(payload.errors).length) {
-    throw new Error("Errore API-Football: " + JSON.stringify(payload.errors));
+  if (typeof payload.events === "string") {
+    throw new Error("TheSportsDB ha restituito un errore per " + date + ": " + payload.events);
   }
 
-  for (const item of payload.response || []) {
-    const fixture = item.fixture || {};
-    const league = item.league || {};
-    const teams = item.teams || {};
-    const goals = item.goals || {};
+  for (const item of payload.events || []) {
+    const kickoff = item.strTimestamp
+      ? new Date(item.strTimestamp.endsWith("Z") ? item.strTimestamp : item.strTimestamp + "Z").toISOString()
+      : (item.dateEvent && item.strTime ? item.dateEvent + "T" + item.strTime + ":00Z" : null);
+    if (!kickoff) continue;
+
+    const parseScore = value => value === null || value === undefined || value === "" ? null : Number(value);
     allFixtures.push({
-      id: fixture.id, date: fixture.date, timestamp: fixture.timestamp,
-      status: fixture.status?.long || fixture.status?.short || "Programmata",
-      status_short: fixture.status?.short || null,
-      venue: fixture.venue?.name || null, city: fixture.venue?.city || null,
-      league: league.name || "Competizione", league_id: league.id || null,
-      country: league.country || "", round: league.round || null,
-      home: teams.home?.name || "Casa", away: teams.away?.name || "Trasferta",
-      home_logo: teams.home?.logo || null, away_logo: teams.away?.logo || null,
-      goals_home: goals.home ?? null, goals_away: goals.away ?? null
+      id: item.idEvent,
+      date: kickoff,
+      timestamp: Math.floor(new Date(kickoff).getTime() / 1000),
+      status: item.strStatus || (item.strPostponed === "yes" ? "Rinviata" : "Programmata"),
+      status_short: item.strStatus || null,
+      venue: item.strVenue || null,
+      city: item.strCity || null,
+      league: item.strLeague || "Competizione",
+      league_id: item.idLeague || null,
+      country: item.strCountry || "",
+      round: item.intRound || null,
+      home: item.strHomeTeam || "Casa",
+      away: item.strAwayTeam || "Trasferta",
+      home_logo: item.strHomeTeamBadge || null,
+      away_logo: item.strAwayTeamBadge || null,
+      goals_home: parseScore(item.intHomeScore),
+      goals_away: parseScore(item.intAwayScore)
     });
   }
-  await new Promise(resolve => setTimeout(resolve, 6500));
+
+  // The free endpoint has a small per-day result cap; keep requests spaced out.
+  await new Promise(resolve => setTimeout(resolve, 1200));
 }
 
-allFixtures.sort((a, b) => new Date(a.date) - new Date(b.date));
+const unique = new Map();
+for (const fixture of allFixtures) unique.set(String(fixture.id), fixture);
+const fixtures = [...unique.values()].sort((a, b) => new Date(a.date) - new Date(b.date));
+
 const output = {
-  provider: "API-Football", plan: "free", timezone,
-  generated_at: new Date().toISOString(), dates,
-  request_count: dates.length, fixtures: allFixtures
+  provider: "TheSportsDB",
+  plan: "free",
+  timezone,
+  generated_at: new Date().toISOString(),
+  dates,
+  request_count: dates.length,
+  fixtures,
+  source_limit_note: "Il piano gratuito TheSportsDB limita i risultati di eventsday a 3 eventi per data."
 };
+
 await fs.mkdir(new URL("../data/", import.meta.url), { recursive: true });
 await fs.writeFile(outputPath, JSON.stringify(output, null, 2) + "\n");
-console.log("Salvate " + allFixtures.length + " partite con " + dates.length + " richieste API.");
+console.log("Salvate " + fixtures.length + " partite con " + dates.length + " richieste TheSportsDB (piano gratuito).");
