@@ -24,7 +24,7 @@ jobs:
           node-version: "20"
       - name: Aggiorna calendario (solo piano gratuito)
         env:
-          APISPORTS_KEY: \${{ secrets.APISPORTS_KEY }}
+          APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}
         run: node scripts/update-data.mjs
       - name: Salva i dati aggiornati
         run: |
