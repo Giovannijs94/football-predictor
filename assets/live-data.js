@@ -12,10 +12,14 @@
     if (value !== undefined) node.textContent = value;
     return node;
   };
-  const dateLabel = (iso) => new Intl.DateTimeFormat("it-IT", {
-    weekday: "short", day: "2-digit", month: "short", hour: "2-digit",
-    minute: "2-digit", timeZone: "Europe/Rome"
-  }).format(new Date(iso));
+  const dateLabel = (fixture) => {
+    const date = fixture.date?.slice(0, 10);
+    if (!date) return "Data da definire";
+    const day = new Intl.DateTimeFormat("it-IT", {
+      weekday: "short", day: "2-digit", month: "short", timeZone: "UTC"
+    }).format(new Date(date + "T12:00:00Z"));
+    return day + (fixture.kickoff_time ? " · " + fixture.kickoff_time : " · Orario da definire");
+  };
   function renderFixtures(target, date) {
     if (!target) return;
     target.replaceChildren();
@@ -26,7 +30,7 @@
       empty.append(make("h3", "", dataset?.fixtures?.length ? "Nessuna partita per questa data" : "Calendario non ancora disponibile"));
       empty.append(make("p", "", dataset?.fixtures?.length
         ? "Prova a selezionare un altro giorno."
-        : "Il calendario gratuito viene aggiornato automaticamente. La copertura dipende dai limiti della fonte dati."));
+        : "Il calendario gratuito viene aggiornato automaticamente. La copertura dipende dai dati disponibili nella fonte."));
       target.append(empty);
       return;
     }
@@ -39,7 +43,7 @@
       const score = make("strong", "fixture-score",
         f.goals_home === null || f.goals_away === null ? "— : —" : f.goals_home + " : " + f.goals_away);
       const away = make("span", "fixture-team fixture-away", f.away);
-      const meta = make("div", "fixture-meta", dateLabel(f.date) + " · " + (f.status || "Programmata"));
+      const meta = make("div", "fixture-meta", dateLabel(f) + " · " + (f.status || "Programmata"));
       teams.append(home, score, away);
       row.append(league, teams, meta);
       list.append(row);
