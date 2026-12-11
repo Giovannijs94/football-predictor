@@ -26,7 +26,7 @@
       empty.append(make("h3", "", dataset?.fixtures?.length ? "Nessuna partita per questa data" : "Calendario non ancora disponibile"));
       empty.append(make("p", "", dataset?.fixtures?.length
         ? "Prova a selezionare un altro giorno."
-        : "Per attivare i dati gratuiti, aggiungi la chiave API come segreto GitHub. Non inserire mai la chiave nel codice del sito."));
+        : "Il calendario gratuito viene aggiornato automaticamente. La copertura dipende dai limiti della fonte dati."));
       target.append(empty);
       return;
     }
