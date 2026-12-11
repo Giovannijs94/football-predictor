@@ -22,9 +22,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Aggiorna calendario (football-data.org gratuito)
-        env:
-          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+      - name: Scarica calendari OpenFootball gratuiti
         run: node scripts/update-data.mjs
       - name: Salva i dati aggiornati
         run: |
