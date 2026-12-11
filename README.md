@@ -33,7 +33,7 @@ Le probabilità sono stime, non garanzie. L'app non piazza scommesse e non garan
  
 ## Collegamento dati — esclusivamente gratuito
 
-Il calendario è predisposto per API-Football sul piano Free: 100 richieste/giorno, limite di 10 richieste/minuto e nessuna carta di credito richiesta per il piano gratuito. Il workflow interroga 7 date (oggi e i 6 giorni successivi) ogni 6 ore: circa 28 richieste/giorno se tutte le esecuzioni partono regolarmente. Restano circa 72 richieste giornaliere per successive verifiche mirate. Il contatore e i limiti vanno comunque controllati nella dashboard del provider.
+Il calendario è predisposto per API-Football sul piano Free: 100 richieste/giorno, limite di 10 richieste/minuto e nessuna carta di credito richiesta per il piano gratuito. Il workflow interroga 7 date (oggi e i 6 giorni successivi) 5 volte al giorno, inclusi due controlli ravvicinati per coprire il cambio dell'ora legale/solare italiana: circa 35 richieste/giorno se tutte le esecuzioni partono regolarmente. Restano circa 72 richieste giornaliere per successive verifiche mirate. Il contatore e i limiti vanno comunque controllati nella dashboard del provider.
 
 ### Attivazione manuale della chiave gratuita
 
