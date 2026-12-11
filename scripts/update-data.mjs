@@ -1,71 +1,81 @@
 import fs from "node:fs/promises";
 
-const token = process.env.FOOTBALL_DATA_TOKEN;
-if (!token) throw new Error("Manca il secret GitHub FOOTBALL_DATA_TOKEN.");
-
 const outputPath = new URL("../data/fixtures.json", import.meta.url);
+const season = "2026-27";
 const timezone = "Europe/Rome";
-const competitions = ["CL", "PL", "ELC", "BL1", "SA", "PD", "FL1", "DED", "PPL", "BSA", "WC", "EC"];
+const competitions = [
+  { file: "it.1.json", country: "Italia", league: "Serie A" },
+  { file: "en.1.json", country: "Inghilterra", league: "Premier League" },
+  { file: "de.1.json", country: "Germania", league: "Bundesliga" },
+  { file: "es.1.json", country: "Spagna", league: "La Liga" },
+  { file: "fr.1.json", country: "Francia", league: "Ligue 1" },
+  { file: "nl.1.json", country: "Paesi Bassi", league: "Eredivisie" },
+  { file: "pt.1.json", country: "Portogallo", league: "Primeira Liga" }
+];
+const baseUrl = "https://raw.githubusercontent.com/openfootball/football.json/master";
 
-function dateInRome(date) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
-  return values.year + "-" + values.month + "-" + values.day;
+const fixtures = [];
+const sourceChecks = [];
+
+for (const competition of competitions) {
+  const url = baseUrl + "/" + season + "/" + competition.file;
+  const response = await fetch(url, { headers: { accept: "application/json" } });
+  if (!response.ok) {
+    throw new Error("OpenFootball HTTP " + response.status + " per " + competition.file);
+  }
+  const payload = await response.json();
+  if (!Array.isArray(payload.matches) || payload.matches.length === 0) {
+    throw new Error("Nessuna partita trovata in " + competition.file);
+  }
+  sourceChecks.push({
+    file: competition.file,
+    competition: payload.name || competition.league,
+    match_count: payload.matches.length
+  });
+
+  for (const match of payload.matches) {
+    if (!match.date || !match.team1 || !match.team2) continue;
+    const hasTime = typeof match.time === "string" && /^\d{1,2}:\d{2}$/.test(match.time);
+    const score = Array.isArray(match.score?.ft) ? match.score.ft : null;
+    const kickoff = hasTime ? match.date + "T" + match.time.padStart(5, "0") + ":00" : match.date;
+    fixtures.push({
+      id: [competition.file, match.date, match.team1, match.team2].join("_"),
+      date: kickoff,
+      kickoff_time: hasTime ? match.time.padStart(5, "0") : null,
+      timestamp: hasTime ? Math.floor(new Date(match.date + "T" + match.time.padStart(5, "0") + ":00Z").getTime() / 1000) : null,
+      status: score ? "FINISHED" : "SCHEDULED",
+      status_short: score ? "FT" : "NS",
+      venue: null,
+      city: null,
+      league: competition.league,
+      league_id: competition.file,
+      country: competition.country,
+      round: match.round || null,
+      home: match.team1,
+      away: match.team2,
+      home_logo: null,
+      away_logo: null,
+      goals_home: score && Number.isFinite(Number(score[0])) ? Number(score[0]) : null,
+      goals_away: score && Number.isFinite(Number(score[1])) ? Number(score[1]) : null
+    });
+  }
 }
-function addDays(iso, amount) {
-  const [year, month, day] = iso.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day + amount, 12)).toISOString().slice(0, 10);
-}
 
-const today = dateInRome(new Date());
-const dates = Array.from({ length: 7 }, (_, index) => addDays(today, index));
-const url = new URL("https://api.football-data.org/v4/matches");
-url.searchParams.set("dateFrom", dates[0]);
-url.searchParams.set("dateTo", dates[dates.length - 1]);
-url.searchParams.set("competitions", competitions.join(","));
-
-const response = await fetch(url, {
-  headers: { "X-Auth-Token": token, "accept": "application/json" }
-});
-const body = await response.text();
-if (!response.ok) {
-  throw new Error("football-data.org HTTP " + response.status + ": " + body.slice(0, 600));
-}
-const payload = JSON.parse(body);
-const fixtures = (payload.matches || []).map(match => ({
-  id: String(match.id),
-  date: match.utcDate,
-  timestamp: Math.floor(new Date(match.utcDate).getTime() / 1000),
-  status: match.status || "SCHEDULED",
-  status_short: match.status || null,
-  venue: match.venue || null,
-  city: null,
-  league: match.competition?.name || "Competizione",
-  league_id: match.competition?.code || null,
-  country: match.area?.name || "",
-  round: match.matchday ? String(match.matchday) : null,
-  home: match.homeTeam?.name || match.homeTeam?.shortName || "Casa",
-  away: match.awayTeam?.name || match.awayTeam?.shortName || "Trasferta",
-  home_logo: match.homeTeam?.crest || null,
-  away_logo: match.awayTeam?.crest || null,
-  goals_home: Number.isInteger(match.score?.fullTime?.home) ? match.score.fullTime.home : null,
-  goals_away: Number.isInteger(match.score?.fullTime?.away) ? match.score.fullTime.away : null
-})).sort((a, b) => new Date(a.date) - new Date(b.date));
-
+fixtures.sort((a, b) => a.date.localeCompare(b.date));
 const output = {
-  provider: "football-data.org",
+  provider: "OpenFootball",
   plan: "free",
+  license: "CC0-1.0",
   timezone,
+  season,
   generated_at: new Date().toISOString(),
-  dates,
-  request_count: 1,
-  competitions,
+  competitions: sourceChecks,
+  request_count: competitions.length,
   fixtures,
-  source_note: "Piano gratuito: 12 competizioni, calendario e risultati con aggiornamento ritardato; massimo 10 richieste al minuto."
+  source_note: "Calendari JSON pubblici senza registrazione né chiave API. I dati upstream dipendono da aggiornamenti della community; orari e risultati possono mancare o non essere aggiornati in tempo reale. Competizioni incluse solo quelle presenti nei file della stagione."
 };
 
 await fs.mkdir(new URL("../data/", import.meta.url), { recursive: true });
 await fs.writeFile(outputPath, JSON.stringify(output, null, 2) + "\n");
-console.log("Salvate " + fixtures.length + " partite in " + competitions.length + " competizioni con una richiesta football-data.org.");
+console.log("OpenFootball: salvate " + fixtures.length + " partite da " + sourceChecks.length + " competizioni.");
+for (const source of sourceChecks) console.log(source.competition + ": " + source.match_count + " partite");
