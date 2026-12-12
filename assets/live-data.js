@@ -1,5 +1,6 @@
 (() => {
   const DATA_URL = "./data/fixtures.json";
+  const RESEARCH_URL = "./data/manual-analysis.json";
   const picker = document.getElementById("date-picker");
   const homePanel = document.querySelector("#home .panel");
   const matchesPanel = document.querySelector("#matches .panel");
@@ -8,6 +9,7 @@
   const homeTarget = homePanel?.querySelector(".empty")?.parentElement || homePanel;
   const matchesTarget = matchesPanel?.querySelector(".empty")?.parentElement || matchesPanel;
   let dataset = null;
+  let research = null;
   const make = (tag, cls, value) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -79,4 +81,33 @@
   }
   picker?.addEventListener("change", refreshViews);
   load();
+  loadResearch();
+
+  async function loadResearch() {
+    const target=document.getElementById("research-cards"), note=document.getElementById("research-updated");
+    if(!target||!note)return;
+    try {
+      const res=await fetch(RESEARCH_URL+"?v="+Date.now(),{cache:"no-store"});
+      if(!res.ok)throw new Error("not found");
+      const data=await res.json();
+      note.textContent="Aggiornato: "+new Date(data.updated_at).toLocaleString("it-IT")+" · "+data.scope;
+      for(const m of data.matches){
+        const panel=make("article","panel"), head=make("div","panel-head"), title=make("div");
+        title.append(make("h2","",m.home+" – "+m.away),make("p","",m.competition+" · "+m.kickoff));
+        head.append(title,make("span","pill",m.status_label));panel.append(head);
+        const body=make("div","list");body.append(make("div","notice","PRONOSTICO: "+m.pick+" · rischio "+m.risk));
+        body.append(make("p","",m.conclusion));
+        const grid=make("div","grid");
+        for(const x of m.metrics){const c=make("div","metric");c.append(make("div","label",x.label),make("div","value",x.value),make("div","hint",x.note));grid.append(c)}
+        body.append(grid,make("h3","","Analisi e statistiche"));
+        for(const x of m.analysis)body.append(make("p","","• "+x));
+        body.append(make("h3","","Formazioni e indisponibili"),make("p","",m.team_news));
+        body.append(make("h3","","Quote Sisal"),make("p","",m.sisal_odds));
+        body.append(make("h3","","Fonti"));
+        for(const s of m.sources){const p=make("p","fixture-meta",s.name+" · "+s.date+" · ");const a=make("a","","Apri");a.href=s.url;a.target="_blank";a.rel="noopener noreferrer";p.append(a);body.append(p)}
+        panel.append(body);target.append(panel);
+      }
+    } catch(e){note.textContent="Analisi non disponibile."}
+  }
+
 })();
