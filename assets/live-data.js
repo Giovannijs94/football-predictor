@@ -107,6 +107,7 @@
       if(!res.ok)throw new Error("Analisi non disponibile ("+res.status+")");
       const data=await res.json();
       research=data;
+      refreshViews();
       const updated=new Date(data.updated_at);
       note.textContent="Aggiornato: "+updated.toLocaleString("it-IT")+" · "+data.scope+" · dati da fonti consultate";
       for(const node of Object.values(containers)) if(node) node.replaceChildren();
