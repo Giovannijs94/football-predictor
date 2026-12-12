@@ -6,7 +6,7 @@
   const homePanel = document.querySelector("#home .panel");
   const matchesPanel = document.querySelector("#matches .panel");
   const statusText = document.querySelector(".status span");
-  const countMetric = document.querySelector("#home .metric .value");
+  const countMetrics = [...document.querySelectorAll("#home .metric .value")];
   const homeTarget = document.getElementById("home-fixtures");
   const matchesTarget = document.getElementById("matches-fixtures");
   let dataset = null;
@@ -61,8 +61,10 @@
     const day = picker.value;
     if (homeTarget) renderFixtures(homeTarget, day);
     if (matchesTarget) renderFixtures(matchesTarget, day);
-    if (countMetric) countMetric.textContent =
-      String([...(dataset?.fixtures || []), ...(italyDataset?.fixtures || [])].filter(f => f.date?.slice(0, 10) === day).length);
+    if (countMetrics[0]) countMetrics[0].textContent = String([...(dataset?.fixtures || []), ...(italyDataset?.fixtures || [])].filter(f => f.date?.slice(0, 10) === day).length);
+    if (countMetrics[1]) countMetrics[1].textContent = String((research?.matches || []).filter(m => !m.date || m.date === day).length);
+    if (countMetrics[2]) countMetrics[2].textContent = "Da verificare";
+    if (countMetrics[3]) countMetrics[3].textContent = String((research?.matches || []).filter(m => (!m.date || m.date === day) && m.pick && !/non formulato|nessun pronostico/i.test(m.pick)).length);
   }
   async function loadItaly() {
     try { const response=await fetch(ITALY_URL+"?v="+Date.now(),{cache:"no-store"}); if(!response.ok) throw new Error("not available"); italyDataset=await response.json(); refreshViews(); }
