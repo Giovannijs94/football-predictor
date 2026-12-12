@@ -1,139 +1,131 @@
 {
-  "updated_at": "2026-12-12T11:21:00Z",
-  "scope": "Serie A · 15ª giornata · ricerca manuale",
-  "method": "Le statistiche sono fonti terze aggiornate prima della partita. Quote 1X2/mercati selezionati Sisal non verificate: non si dichiara alcuna value bet.",
+  "updated_at": "2026-12-12T11:50:00Z",
+  "scope": "Serie A e Serie B · 17ª giornata Serie B / 15ª Serie A · ricerca manuale",
+  "method": "Statistiche da fonti terze con data di aggiornamento indicata. Le stime dei siti sono riportate come tali, non come dati ufficiali. Quote Sisal non verificate: nessuna quota di altri operatori viene presentata come Sisal e nessuna value bet è dichiarata.",
   "matches": [
     {
       "id": "cav",
+      "date": "2026-12-12",
       "competition": "Serie A",
-      "kickoff": "12/12/2026 · 15:00",
       "home": "Cagliari",
       "away": "Venezia",
-      "status_label": "PRE-MATCH",
-      "pick": "Under 3,5 gol (ipotesi)",
-      "risk": "medio-alto",
-      "conclusion": "Il Cagliari segna 0,79 gol a partita e il Venezia 0,71. Il Venezia ha perso tutte le sei trasferte considerate, ma il Cagliari arriva da tre sconfitte consecutive. L'Under 3,5 è una lettura prudente dei dati realizzativi, non una selezione validata da quota Sisal.",
+      "kickoff": "12/12/2026 · 15:00",
+      "status_label": "PRE-MATCH · DATI CONSULTATI",
+      "pick": "Under 3,5 gol — valutazione prudente",
+      "risk": "medio",
+      "conclusion": "Il Cagliari ha segnato poco in casa (0,5 gol/gara nella scheda pre-match) e il Venezia ha perso tutte le sei trasferte considerate, segnando 0,5 gol/gara fuori. I dati sostengono una partita con produzione offensiva contenuta, ma la fragilità difensiva esterna del Venezia rende meno solido l'Under stretto. L'Under 3,5 è una scelta prudente, non una value bet.",
       "metrics": [
         {
-          "label": "Punti per gara",
+          "label": "Punti/gara",
           "value": "1,14 – 0,71",
-          "note": "Cagliari – Venezia"
+          "note": "Cagliari – Venezia, FoxesGoal · 14 gare"
         },
         {
           "label": "Gol fatti/gara",
           "value": "0,79 – 0,71",
-          "note": "Medie stagionali"
+          "note": "Medie stagionali FoxesGoal"
         },
         {
-          "label": "Gol subiti/gara",
-          "value": "1,50 – 1,86",
-          "note": "Medie stagionali"
-        },
-        {
-          "label": "Casa/trasferta",
+          "label": "Casa / trasferta",
           "value": "2V-1N-3P / 0V-0N-6P",
-          "note": "Rendimento per sede"
+          "note": "Cagliari in casa / Venezia fuori"
+        },
+        {
+          "label": "Gol casa / trasferta",
+          "value": "0,5 / 0,5",
+          "note": "Medie segnate, Betdomus"
         }
       ],
       "analysis": [
-        "Classifica: Cagliari 12º con 16 punti, Venezia 17º con 10.",
-        "Tiri: 10,3 a gara per il Cagliari e 14,9 per il Venezia; possesso medio 41,2% contro 50,4%.",
-        "Il Cagliari ha raccolto 7 punti in sei gare interne; il Venezia è a zero punti nelle sei trasferte riportate.",
-        "La Lega Serie A segnala tre sconfitte consecutive del Cagliari e quattro punti del Venezia nelle ultime due gare."
+        "Cagliari 12º con 16 punti; Venezia 17º con 10 (14 gare).",
+        "Cagliari in casa: 7 punti in 6 gare, 3 gol fatti e 5 subiti. Venezia fuori: 0 punti in 6 gare, 3 gol fatti e 14 subiti.",
+        "Cagliari: 10,3 tiri/gara e 41,2% possesso; Venezia: 14,9 tiri/gara e 50,4% possesso.",
+        "Le due fonti concordano sul pessimo rendimento esterno del Venezia; differiscono su alcuni valori di forma e gol: per questo il rischio non è basso."
       ],
-      "team_news": "Cagliari: squalificati Mendy e Deiola; indisponibili Mina, Liteta e Felici. Venezia: Sverko e Franjic indisponibili secondo la scheda Sisal. Probabili, non ufficiali.",
-      "sisal_odds": "Quota Sisal per Under 3,5 non verificata. Non sostituita con quote di altri operatori.",
+      "team_news": "Le probabili formazioni e gli indisponibili non risultano confermati da una distinta ufficiale nelle fonti consultate. Verificare a ridosso del calcio d'inizio.",
+      "sisal_odds": "Quota Sisal non verificata. Non si usano quote di altri operatori.",
       "sources": [
         {
-          "name": "FoxesGoal – statistiche e rendimento per sede",
+          "name": "FoxesGoal – statistiche e rendimento casa/trasferta",
           "date": "12/12",
           "url": "https://www.foxesgoal.com/partite/2026-12-12-cagliari-venezia/"
         },
         {
-          "name": "Lega Serie A – anteprima",
-          "date": "11/12",
-          "url": "https://en.legaseriea.it/serie-a/news/cagliari-vs-venezia-survival-battle"
+          "name": "Betdomus – statistiche pre-match",
+          "date": "12/12",
+          "url": "https://betdomus.com/fixtures_2026_12_12/pre_match_full_1550228.html"
         },
         {
-          "name": "Sisal – probabili formazioni",
-          "date": "10/12",
-          "url": "https://www.sisal.it/scommesse-matchpoint/blog/fuori-campo/fantacalcio-probabili-formazioni-15-giornata-serie-a-2026-27"
+          "name": "CompactStats – forma e frequenze gol",
+          "date": "12/12",
+          "url": "https://compactstats.com/it/partita/2026-12-12/cagliari-v-venezia/"
         }
       ]
     },
     {
       "id": "les",
+      "date": "2026-12-12",
       "competition": "Serie A",
-      "kickoff": "12/12/2026 · 18:00",
       "home": "Lecce",
       "away": "Sassuolo",
-      "status_label": "PRE-MATCH",
+      "kickoff": "12/12/2026 · 18:00",
+      "status_label": "PRE-MATCH · DATI CONSULTATI",
       "pick": "Over 1,5 gol",
       "risk": "medio",
-      "conclusion": "Il modello statistico consultato stima Over 1,5 al 78%. Entrambe le difese concedono molto: 1,93 gol subiti a partita dal Lecce e 2,36 dal Sassuolo. Il dato sostiene almeno due reti più di quanto sostenga Over 2,5 o Goal. Da rivalutare con le formazioni e la quota Sisal.",
+      "conclusion": "CompactStats stima l'Over 1,5 al 78%; entrambe le squadre hanno una frequenza stagionale di Over 2,5 del 69%, con difese che concedono molto. Il dato è coerente con le sei gare casalinghe consecutive del Lecce e le sette trasferte consecutive del Sassuolo con almeno due reti complessive. La stima viene da un modello terzo e non incorpora tutte le notizie di formazione.",
       "metrics": [
         {
-          "label": "Punti per gara",
-          "value": "0,93 – 0,64",
-          "note": "Lecce – Sassuolo"
-        },
-        {
-          "label": "Gol fatti/gara",
-          "value": "1,00 – 1,21",
-          "note": "Medie stagionali"
-        },
-        {
-          "label": "Gol subiti/gara",
-          "value": "1,93 – 2,36",
-          "note": "Medie stagionali"
+          "label": "Over 1,5 modello",
+          "value": "78%",
+          "note": "CompactStats · stima terza"
         },
         {
           "label": "Over 2,5",
-          "value": "64% – 71%",
-          "note": "Frequenze stagionali"
+          "value": "54%",
+          "note": "CompactStats · stima terza"
+        },
+        {
+          "label": "Gol fatti/gara",
+          "value": "1,0 – 1,0",
+          "note": "Lecce casa / Sassuolo fuori"
+        },
+        {
+          "label": "Gol subiti/gara",
+          "value": "2,3 – 2,5",
+          "note": "Lecce casa / Sassuolo fuori"
         }
       ],
       "analysis": [
-        "Classifica: Lecce 15º con 13 punti; Sassuolo 18º con 9.",
-        "Lecce in casa: una vittoria su sei, 6 gol segnati e 14 subiti. Sassuolo fuori: zero vittorie in sette gare, 7 gol fatti e 17 subiti.",
-        "Il modello CompactStats stima Over 1,5 78%, Over 2,5 54%, Goal 53%: il supporto maggiore è per almeno due reti.",
-        "Lecce reduce da vittoria 1-0 sul Napoli; le statistiche stagionali includono però una difesa fragile."
+        "Lecce: Over 1,5 in 6 gare interne consecutive; Sassuolo: Over 1,5 in 7 trasferte consecutive.",
+        "Il modello stima Over 2,5 al 54% e Goal al 53%: segnali meno forti rispetto all'Over 1,5.",
+        "Il dato statistico più robusto è la continuità di almeno due gol, non la vittoria di una delle due squadre."
       ],
-      "team_news": "Lecce: squalificato Gaspar; indisponibili Kaba, Berisha, Gandelman, Pierotti e Ilic; Tiago Gabriel in ballottaggio. Sassuolo: squalificato Bowie; indisponibili Boloca, Koné, Adzic, Leysen e Turati. Probabili, non ufficiali.",
-      "sisal_odds": "Quota Sisal Over 1,5 non verificata; nessuna quota di altri operatori usata come sostituto.",
+      "team_news": "Probabili formazioni e indisponibili da verificare con le distinte ufficiali; il modello statistico consultato dichiara di non incorporare le notizie sulle squadre.",
+      "sisal_odds": "Quota Sisal non verificata. Non si usano quote di altri operatori.",
       "sources": [
         {
-          "name": "FoxesGoal – statistiche",
-          "date": "09/12",
-          "url": "https://www.foxesgoal.com/partite/2026-12-12-lecce-sassuolo/"
-        },
-        {
-          "name": "CompactStats – frequenze gol",
+          "name": "CompactStats – probabilità e frequenze gol",
           "date": "12/12",
           "url": "https://compactstats.com/it/partita/2026-12-12/lecce-v-sassuolo/"
-        },
-        {
-          "name": "Sisal – probabili formazioni",
-          "date": "10/12",
-          "url": "https://www.sisal.it/scommesse-matchpoint/blog/fuori-campo/fantacalcio-probabili-formazioni-15-giornata-serie-a-2026-27"
         }
       ]
     },
     {
       "id": "cob",
+      "date": "2026-12-12",
       "competition": "Serie A",
-      "kickoff": "12/12/2026 · 20:45",
       "home": "Como",
       "away": "Bologna",
-      "status_label": "PRE-MATCH",
-      "pick": "Como 1X",
+      "kickoff": "12/12/2026 · 20:45",
+      "status_label": "PRE-MATCH · DATI CONSULTATI",
+      "pick": "Como 1X — prudenza, non value bet",
       "risk": "medio",
-      "conclusion": "Il Como ha un rendimento interno molto forte: cinque vittorie e un pareggio in sei gare, con un solo gol subito. Il Bologna è però competitivo in trasferta (4 vittorie, 1 pareggio, 2 sconfitte). La doppia chance 1X è più prudente del segno 1 secco. Non è una value bet finché manca la quota Sisal.",
+      "conclusion": "Il Como è imbattuto in casa (5 vittorie e 1 pareggio) e ha concesso un solo gol in sei gare interne. Il Bologna è però in una fase recente migliore: 3 vittorie e 2 pareggi nelle ultime cinque, con 4 vittorie e un pareggio nelle ultime cinque trasferte secondo NoFluffPicks. La doppia chance 1X ha una base nel rendimento casalingo del Como, ma il Bologna in forma impedisce di considerarla una scelta forte.",
       "metrics": [
         {
-          "label": "Punti per gara",
+          "label": "Punti/gara",
           "value": "2,07 – 1,57",
-          "note": "Como – Bologna"
+          "note": "Como – Bologna, 14 gare"
         },
         {
           "label": "Gol fatti/gara",
@@ -146,34 +138,316 @@
           "note": "Medie stagionali"
         },
         {
-          "label": "Casa/trasferta",
+          "label": "Casa / trasferta",
           "value": "5V-1N-0P / 4V-1N-2P",
-          "note": "Rendimento per sede"
+          "note": "Bilanci stagionali"
         }
       ],
       "analysis": [
-        "Classifica: Como 5º con 29 punti; Bologna 8º con 22.",
-        "Como in casa: 10 gol fatti e uno subito in sei partite; Bologna fuori: 10 gol fatti e sei subiti in sette.",
-        "Il Como produce 17,9 tiri a partita contro 13,8 e ha possesso medio 63,1% contro 48,6%.",
-        "NoFluffPicks riporta xG 2,00 per il Como e 1,52 per il Bologna: stime di fonte terza."
+        "Como 5º con 29 punti; Bologna 8º con 22.",
+        "Como in casa: 10 gol fatti e 1 subito in 6 partite; Bologna fuori: 10 fatti e 6 subiti in 7.",
+        "Ultime 5: Como 3V-0N-2P; Bologna 3V-2N-0P. Il Bologna è imbattuto nelle ultime cinque secondo NoFluffPicks.",
+        "Tiri medi: Como 17,9; Bologna 13,8. Possesso: 63,1% contro 48,6% (FoxesGoal)."
       ],
-      "team_news": "Como: indisponibili Milla, Jesus Rodriguez e Kean; alcuni ballottaggi. Bologna: indisponibili Happonen, Holm ed Enem; ballottaggi per Miranda, Orsolini e Piccoli. Formazioni non ufficiali.",
-      "sisal_odds": "Quota Sisal 1X non verificata. Nessuna quota Eurobet o di altri operatori sostituisce la quota Sisal.",
+      "team_news": "Indisponibili e titolari non considerati certi senza conferma ufficiale. Controllare le formazioni prima del via.",
+      "sisal_odds": "Quota Sisal non verificata. Non si usano quote di altri operatori.",
       "sources": [
         {
-          "name": "FoxesGoal – statistiche e rendimento per sede",
+          "name": "FoxesGoal – statistiche e rendimento casa/trasferta",
           "date": "09/12",
           "url": "https://www.foxesgoal.com/partite/2026-12-12-como-bologna/"
         },
         {
-          "name": "NoFluffPicks – xG, tiri e forma",
-          "date": "09/12",
+          "name": "NoFluffPicks – forma ultime 5 e xG",
+          "date": "12/12",
           "url": "https://nofluffpicks.com/it/partita/como-vs-bologna-2026-12-12"
         },
         {
-          "name": "Sisal – probabili formazioni",
-          "date": "10/12",
-          "url": "https://www.sisal.it/scommesse-matchpoint/blog/fuori-campo/fantacalcio-probabili-formazioni-15-giornata-serie-a-2026-27"
+          "name": "CompactStats – rendimento casa/trasferta",
+          "date": "12/12",
+          "url": "https://compactstats.com/it/partita/2026-12-12/como-v-bologna/"
+        }
+      ]
+    },
+    {
+      "id": "jsp",
+      "date": "2026-12-12",
+      "competition": "Serie B",
+      "home": "Juve Stabia",
+      "away": "Padova",
+      "kickoff": "12/12/2026 · 15:00",
+      "status_label": "PRE-MATCH · DATI CONSULTATI",
+      "pick": "Nessun pronostico — dati contrastanti",
+      "risk": "alto",
+      "conclusion": "Le ultime cinque indicano difficoltà per entrambe: Juve Stabia 1V-1N-3P, Padova 0V-2N-3P. Le statistiche stagionali di tiri favoriscono leggermente la Juve Stabia (14,5 contro 11,4), ma la forma e le assenze rendono il segno 1 non abbastanza solido. Scelta corretta: no bet in attesa di formazioni e dati più completi.",
+      "metrics": [
+        {
+          "label": "Ultime 5",
+          "value": "1V-1N-3P / 0V-2N-3P",
+          "note": "Juve Stabia – Padova"
+        },
+        {
+          "label": "Gol ultime 5",
+          "value": "7-12 / 4-10",
+          "note": "Fatti-subiti"
+        },
+        {
+          "label": "Tiri totali/gara",
+          "value": "14,5 – 11,4",
+          "note": "StatsLook"
+        },
+        {
+          "label": "Classifica",
+          "value": "16ª – 14ª",
+          "note": "16 e 17 punti"
+        }
+      ],
+      "analysis": [
+        "StatsLook: Juve Stabia ha segnato 7 e subito 12 gol nelle ultime cinque; Padova 4 fatti e 10 subiti.",
+        "Tiri in porta medi: 4,6 Juve Stabia e 3,0 Padova; tiri totali 14,5 contro 11,4.",
+        "La scheda StatsLook riporta indisponibili Patanè e Douglas per Juve Stabia, Galazzi per Padova: da confermare."
+      ],
+      "team_news": "Indisponibili riportati da StatsLook, non una distinta ufficiale. Non sono disponibili formazioni ufficiali pre-gara nelle fonti consultate.",
+      "sisal_odds": "Quota Sisal non verificata. Non si usano quote di altri operatori.",
+      "sources": [
+        {
+          "name": "StatsLook – forma, tiri e indisponibili",
+          "date": "12/12",
+          "url": "https://statslook.com/it/matches/117723/juve-stabia-vs-calcio-padova"
+        },
+        {
+          "name": "Lega B – calendario ufficiale",
+          "date": "12/12",
+          "url": "https://www.legab.it/seriebkt/calendario"
+        }
+      ]
+    },
+    {
+      "id": "mb",
+      "date": "2026-12-12",
+      "competition": "Serie B",
+      "home": "Mantova",
+      "away": "Benevento",
+      "kickoff": "12/12/2026 · 15:00",
+      "status_label": "PRE-MATCH · DATI CONSULTATI",
+      "pick": "Mantova 1X — solo orientativo",
+      "risk": "medio-alto",
+      "conclusion": "Il Mantova arriva da un 4-1 esterno sul Vicenza ed è descritto dalla cronaca locale come terza forza del torneo e tra le squadre più in forma. Il Benevento ha raccolto soltanto due vittorie e cinque sconfitte in trasferta. È un quadro favorevole al fattore campo, ma senza una serie completa di statistiche casa/trasferta verificate non promuovo il segno 1: la doppia chance è soltanto una lettura prudente.",
+      "metrics": [
+        {
+          "label": "Ultimo risultato Mantova",
+          "value": "4-1",
+          "note": "Vittoria in trasferta sul Vicenza"
+        },
+        {
+          "label": "Benevento fuori",
+          "value": "2V-5P",
+          "note": "Dato riportato dalla cronaca locale"
+        },
+        {
+          "label": "Posizione Mantova",
+          "value": "3ª",
+          "note": "Alla vigilia, fonte locale"
+        },
+        {
+          "label": "Calcio d'inizio",
+          "value": "15:00",
+          "note": "Stadio Danilo Martelli"
+        }
+      ],
+      "analysis": [
+        "La Gazzetta di Benevento descrive il Mantova come terza forza del torneo, reduce dal 4-1 sul Vicenza.",
+        "La stessa fonte indica per il Benevento in trasferta due vittorie e cinque sconfitte.",
+        "La cronaca segnala il forfait di Simone Verdi per il Benevento; convocati giallorossi in 24."
+      ],
+      "team_news": "Simone Verdi non disponibile secondo la cronaca locale. Per il Mantova la fonte consultata non segnala assenze specifiche; formazioni da confermare.",
+      "sisal_odds": "Quota Sisal non verificata. Non si usano quote di altri operatori.",
+      "sources": [
+        {
+          "name": "Gazzetta di Benevento – presentazione e convocati",
+          "date": "11/12",
+          "url": "https://gazzettabenevento.it/it/calcio-serie-b-ancora-campo-dopo-il-turno-infrasettimanale-che-ha-regalato-al-benevento-il-ritorno"
+        },
+        {
+          "name": "Lega B – calendario ufficiale",
+          "date": "12/12",
+          "url": "https://www.legab.it/seriebkt/calendario"
+        }
+      ]
+    },
+    {
+      "id": "pa",
+      "date": "2026-12-12",
+      "competition": "Serie B",
+      "home": "Pisa",
+      "away": "Ascoli",
+      "kickoff": "12/12/2026 · 15:00",
+      "status_label": "PRE-MATCH · DATI CONSULTATI",
+      "pick": "Over 1,5 gol — stima statistica",
+      "risk": "medio",
+      "conclusion": "CompactStats stima Over 1,5 al 77%; NoFluffPicks riporta una media gol complessiva di 2,61 nella lega e xG 1,85 per il Pisa contro 1,57 dell'Ascoli. Il Pisa ha Over 1,5 in sette gare interne consecutive. Il mercato gol è più sostenuto dei mercati 1X2, ma la quota Sisal resta indispensabile per valutare se abbia valore.",
+      "metrics": [
+        {
+          "label": "Over 1,5",
+          "value": "77%",
+          "note": "CompactStats · modello terzo"
+        },
+        {
+          "label": "Over 2,5",
+          "value": "53%",
+          "note": "CompactStats · modello terzo"
+        },
+        {
+          "label": "xG/gara",
+          "value": "1,85 – 1,57",
+          "note": "Pisa – Ascoli, NoFluffPicks"
+        },
+        {
+          "label": "Tiri/gara",
+          "value": "15,7 – 14,0",
+          "note": "Pisa – Ascoli"
+        }
+      ],
+      "analysis": [
+        "Ultime 5: Pisa 2V-1N-2P; Ascoli 1V-3N-1P (NoFluffPicks).",
+        "Gol fatti/subiti medi: Pisa 1,50/1,19; Ascoli 1,60/1,07.",
+        "Over 1,5 per il Pisa in sette gare casalinghe consecutive; BTTS 50% Pisa e 60% Ascoli.",
+        "Il modello CompactStats stima 77% Over 1,5 e 53% Over 2,5. Non è una probabilità ufficiale né una garanzia."
+      ],
+      "team_news": "Le fonti consultate non offrono un elenco completo e concordante degli indisponibili. Verificare le formazioni ufficiali.",
+      "sisal_odds": "Quota Sisal non verificata. Non si usano quote di altri operatori.",
+      "sources": [
+        {
+          "name": "CompactStats – probabilità e forma",
+          "date": "12/12",
+          "url": "https://compactstats.com/it/partita/2026-12-12/pisa-v-ascoli/"
+        },
+        {
+          "name": "NoFluffPicks – xG, tiri e forma",
+          "date": "08/12",
+          "url": "https://nofluffpicks.com/it/partita/pisa-vs-ascoli-2026-12-12"
+        },
+        {
+          "name": "Prestige Odds – risultati ultime 5 e statistiche",
+          "date": "12/12",
+          "url": "https://prestige-odds.com/partite/it/2026-12-12-pisa-ascoli.html"
+        }
+      ]
+    },
+    {
+      "id": "cp",
+      "date": "2026-12-12",
+      "competition": "Serie B",
+      "home": "Cesena",
+      "away": "Palermo",
+      "kickoff": "12/12/2026 · 17:15",
+      "status_label": "PRE-MATCH · DATI CONSULTATI",
+      "pick": "Nessun pronostico — Palermo favorita ma rischio alto",
+      "risk": "alto",
+      "conclusion": "Il Palermo è primo in classifica nelle fonti consultate, mentre il Cesena ha una squalifica pesante segnalata (Frabotta). Tuttavia risultano dubbi su portieri e difensori del Palermo e non ho un quadro statistico casa/trasferta completo e coerente. Non trasformo la differenza di classifica in un segno 2 automatico: no bet finché non sono chiarite le formazioni.",
+      "metrics": [
+        {
+          "label": "Palermo",
+          "value": "1º",
+          "note": "Classifica riportata da DirettaGol"
+        },
+        {
+          "label": "Cesena",
+          "value": "9º",
+          "note": "Classifica riportata da DirettaGol"
+        },
+        {
+          "label": "Assenze certe riportate",
+          "value": "1 + 1",
+          "note": "Frabotta squalificato; Pierozzi infortunato"
+        },
+        {
+          "label": "Dubbi",
+          "value": "3",
+          "note": "Klinsmann, Bani, Joronen"
+        }
+      ],
+      "analysis": [
+        "DirettaGol riporta Palermo primo con 35 punti e Cesena nono con 22 (classifica aggiornata alla pagina partita).",
+        "ArenaRete segnala Frabotta squalificato nel Cesena; Pierozzi indisponibile nel Palermo e dubbi su Bani e Joronen.",
+        "Le probabili formazioni non risultano ancora disponibili nella pagina consultata."
+      ],
+      "team_news": "Cesena: Gianluca Frabotta squalificato; Jonathan Klinsmann in dubbio. Palermo: Niccolò Pierozzi indisponibile; Mattia Bani e Jesse Joronen in dubbio (ArenaRete).",
+      "sisal_odds": "Quota Sisal non verificata. Non si usano quote di altri operatori.",
+      "sources": [
+        {
+          "name": "ArenaRete – indisponibili e dubbi",
+          "date": "12/12",
+          "url": "https://arenarete.com/probabili-formazioni/serie-b/cesena-palermo"
+        },
+        {
+          "name": "DirettaGol – classifica e stato partita",
+          "date": "12/12",
+          "url": "https://direttagol.it/index.php/partite/serie-b/2026-2027/cesena-palermo"
+        },
+        {
+          "name": "Lega B – calendario ufficiale",
+          "date": "12/12",
+          "url": "https://www.legab.it/seriebkt/calendario"
+        }
+      ]
+    },
+    {
+      "id": "sv",
+      "date": "2026-12-12",
+      "competition": "Serie B",
+      "home": "Sampdoria",
+      "away": "Vicenza",
+      "kickoff": "12/12/2026 · 19:30",
+      "status_label": "PRE-MATCH · DATI CONSULTATI",
+      "pick": "Over 1,5 gol — ipotesi, rischio alto",
+      "risk": "alto",
+      "conclusion": "La scheda Betdomus mostra 2,75 gol complessivi medi nelle gare interne della Sampdoria e 3,33 nelle trasferte del Vicenza; il Vicenza concede 2,0 gol a trasferta e la Sampdoria segna 1,5 in casa. Il dato sostiene una partita potenzialmente aperta, ma la forma generale del Vicenza è debole e il mercato 1X2 è molto incerto: l'Over 1,5 è solo un'ipotesi a rischio alto.",
+      "metrics": [
+        {
+          "label": "Gol totali/gara",
+          "value": "2,75 – 3,33",
+          "note": "Sampdoria casa / Vicenza fuori"
+        },
+        {
+          "label": "Gol fatti",
+          "value": "1,50 – 1,33",
+          "note": "Sampdoria casa / Vicenza fuori"
+        },
+        {
+          "label": "Gol subiti",
+          "value": "1,25 – 2,00",
+          "note": "Sampdoria casa / Vicenza fuori"
+        },
+        {
+          "label": "BTTS",
+          "value": "75% – 67%",
+          "note": "Sampdoria casa / Vicenza fuori"
+        }
+      ],
+      "analysis": [
+        "Sampdoria: ultime 5 generali L-D-L-W-W; 1,00 punti/gara. In casa 1,50 punti/gara.",
+        "Vicenza: ultime 5 D-W-L-L-L; 0,82 punti/gara. Fuori 0,83 punti/gara.",
+        "Betdomus riporta BTTS 75% per la Samp in casa e 67% per il Vicenza fuori.",
+        "Un algoritmo terzo riporta 33,19% Sampdoria, 30,53% pareggio, 36,28% Vicenza: 1X2 troppo equilibrato per una scelta secca."
+      ],
+      "team_news": "Nessun infortunio registrato nella scheda Betdomus, ma il sito precisa che l'assenza di dati non prova l'assenza di indisponibili. Distinte ufficiali da controllare.",
+      "sisal_odds": "Quota Sisal non verificata. Non si usano quote di altri operatori.",
+      "sources": [
+        {
+          "name": "Betdomus – statistiche casa/trasferta",
+          "date": "12/12",
+          "url": "https://betdomus.com/fixtures_2026_12_12/pre_match_full_1601661.html"
+        },
+        {
+          "name": "WinComparator – forma e probabilità 1X2",
+          "date": "12/12",
+          "url": "https://www.wincomparator.com/it-it/pronostici/sampdoria-vicenza-8674060/"
+        },
+        {
+          "name": "Sampdoria – comunicato ufficiale gara",
+          "date": "07/12",
+          "url": "https://www.sampdoria.it/ticket-office/serie-b-2026-2027-sampdoria-vicenza/"
         }
       ]
     }
