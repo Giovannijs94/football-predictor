@@ -7,8 +7,8 @@
   const matchesPanel = document.querySelector("#matches .panel");
   const statusText = document.querySelector(".status span");
   const countMetric = document.querySelector("#home .metric .value");
-  const homeTarget = homePanel?.querySelector(".empty")?.parentElement || homePanel;
-  const matchesTarget = matchesPanel?.querySelector(".empty")?.parentElement || matchesPanel;
+  const homeTarget = document.getElementById("home-fixtures");
+  const matchesTarget = document.getElementById("matches-fixtures");
   let dataset = null;
   let italyDataset = {fixtures:[]};
   let research = null;
@@ -86,6 +86,7 @@
     }
   }
   picker?.addEventListener("change", refreshViews);
+  picker?.addEventListener("change", loadResearch);
   load();
   loadItaly();
   loadResearch();
