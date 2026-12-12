@@ -109,7 +109,7 @@
       research=data;
       refreshViews();
       const updated=new Date(data.updated_at);
-      note.textContent="Aggiornato: "+updated.toLocaleString("it-IT")+" · "+data.scope+" · dati da fonti consultate";
+      note.textContent="Aggiornato: "+updated.toLocaleString("it-IT")+" · "+data.scope+" · "+(data.source_policy ? "Diretta.it: calendario e schede consultabili · Opta: statistiche pubbliche Serie A quando verificabili · Serie B: fonti specifiche · quote solo Sisal verificate." : "dati da fonti consultate");
       for(const node of Object.values(containers)) if(node) node.replaceChildren();
       target.replaceChildren();
       const selectedDate=picker?.value || new Date().toISOString().slice(0,10);
