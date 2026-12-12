@@ -34,6 +34,7 @@ button{font:inherit;color:inherit;cursor:pointer}.app{min-height:100vh;display:g
   <button data-view="matches"><span class="ico">▦</span>Partite</button>
   <button data-view="tips"><span class="ico">◎</span>Pronostici</button>
   <button data-view="analysis"><span class="ico">⌁</span>Analisi</button>
+  <button data-view="research"><span class="ico">◈</span>Studio partite</button>
   <button data-view="odds"><span class="ico">↗</span>Quote Sisal</button>
   <button data-view="history"><span class="ico">◷</span>Storico</button>
  </nav></div>
@@ -57,6 +58,7 @@ button{font:inherit;color:inherit;cursor:pointer}.app{min-height:100vh;display:g
  </section>
  <section id="matches" class="view"><h2 class="section-title">Partite</h2><p class="section-sub">Calendario giornaliero, filtri per campionato e dettaglio degli incontri.</p><div class="notice">La fonte del calendario non è ancora collegata. Gli eventi appariranno qui quando potremo verificarli.</div><div class="panel"><div class="empty"><div class="empty-icon">▦</div><h3>Calendario in preparazione</h3><p>La vista supporterà filtri per data, competizione e squadra, con orari convertiti nel fuso italiano.</p></div></div></section>
  <section id="tips" class="view"><h2 class="section-title">Pronostici</h2><p class="section-sub">Selezioni motivate, probabilità stimate e confronto con le quote disponibili su Sisal.</p><div class="notice">Nessun pronostico verrà generato casualmente o presentato come sicuro. Prima servono dati e quote verificabili.</div><div class="panel"><div class="empty"><div class="empty-icon">◎</div><h3>Motore di pronostico da configurare</h3><p>Ogni selezione includerà probabilità del modello, quota osservata, probabilità implicita, valore atteso, fattori favorevoli e rischi.</p></div></div></section>
+ <section id="research" class="view"><h2 class="section-title">Studio partite</h2><p class="section-sub">Analisi manuali, statistiche, assenze e pronostici motivati.</p><div id="research-updated" class="notice">Caricamento…</div><div id="research-cards"></div></section>
  <section id="analysis" class="view"><h2 class="section-title">Analisi</h2><p class="section-sub">Forma, rendimento casa/trasferta, xG, tiri, corner, assenze e contesto competitivo.</p><div class="panel"><div class="empty"><div class="empty-icon">⌁</div><h3>Area analitica pronta</h3><p>Le analisi partita per partita verranno alimentate da fonti statistiche documentate e con timestamp visibile.</p></div></div></section>
  <section id="odds" class="view"><h2 class="section-title">Quote Sisal</h2><p class="section-sub">Mercati, quota iniziale, quota corrente e movimenti nel tempo.</p><div class="notice">Sisal esclusivo: useremo solo quote effettivamente consultabili e accessibili nel rispetto delle condizioni del servizio. Non presumiamo l'esistenza di un'API pubblica.</div><div class="panel"><div class="empty"><div class="empty-icon">↗</div><h3>Monitoraggio quote non attivo</h3><p>Prima verificheremo il canale di acquisizione consentito e la possibilità di conservare lo storico delle variazioni.</p></div></div></section>
  <section id="history" class="view"><h2 class="section-title">Storico e rendimento</h2><p class="section-sub">Verifica oggettiva del modello nel tempo, senza selezionare solo i pronostici riusciti.</p><div class="grid"><div class="metric"><div class="label">Pronostici registrati</div><div class="value">—</div></div><div class="metric"><div class="label">Esito corretto</div><div class="value">—</div></div><div class="metric"><div class="label">ROI</div><div class="value">—</div></div><div class="metric"><div class="label">Quota media</div><div class="value">—</div></div></div><div class="panel"><div class="empty"><div class="empty-icon">◷</div><h3>Storico ancora vuoto</h3><p>Salveremo tutte le selezioni con data, quota rilevata al momento della pubblicazione e risultato finale, incluse quelle perdenti.</p></div></div></section>
@@ -64,7 +66,7 @@ button{font:inherit;color:inherit;cursor:pointer}.app{min-height:100vh;display:g
 </main></div>
 <script>
 const views=[...document.querySelectorAll('.view')], nav=[...document.querySelectorAll('[data-view]')], title=document.getElementById('page-title');
-const titles={home:'Panoramica',matches:'Partite',tips:'Pronostici',analysis:'Analisi',odds:'Quote Sisal',history:'Storico'};
+const titles={home:'Panoramica',matches:'Partite',tips:'Pronostici',analysis:'Analisi',research:'Studio partite',odds:'Quote Sisal',history:'Storico'};
 function show(id){views.forEach(v=>v.classList.toggle('active',v.id===id));nav.forEach(n=>n.classList.toggle('active',n.dataset.view===id));title.textContent=titles[id]||'Football Predictor';}
 nav.forEach(n=>n.addEventListener('click',()=>show(n.dataset.view)));
 const picker=document.getElementById('date-picker'), human=document.getElementById('date-human');
