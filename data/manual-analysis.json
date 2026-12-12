@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-12T11:50:00Z",
+  "updated_at": "2026-12-12T11:31:00Z",
   "scope": "Serie A e Serie B · 17ª giornata Serie B / 15ª Serie A · ricerca manuale",
   "method": "Statistiche da fonti terze con data di aggiornamento indicata. Le stime dei siti sono riportate come tali, non come dati ufficiali. Quote Sisal non verificate: nessuna quota di altri operatori viene presentata come Sisal e nessuna value bet è dichiarata.",
   "matches": [
@@ -59,6 +59,16 @@
           "name": "CompactStats – forma e frequenze gol",
           "date": "12/12",
           "url": "https://compactstats.com/it/partita/2026-12-12/cagliari-v-venezia/"
+        },
+        {
+          "name": "Diretta.it – calendario e centro partita Serie A",
+          "date": "12/12/2026",
+          "url": "https://www.diretta.it/calcio/italia/serie-a/"
+        },
+        {
+          "name": "Opta Analyst – statistiche pubbliche Serie A (riferimento, non dato match-specifico)",
+          "date": "stagione 2025/26 mostrata dal portale",
+          "url": "https://theanalyst.com/competition/serie-a/stats"
         }
       ]
     },
@@ -107,6 +117,16 @@
           "name": "CompactStats – probabilità e frequenze gol",
           "date": "12/12",
           "url": "https://compactstats.com/it/partita/2026-12-12/lecce-v-sassuolo/"
+        },
+        {
+          "name": "Diretta.it – calendario e centro partita Serie A",
+          "date": "12/12/2026",
+          "url": "https://www.diretta.it/calcio/italia/serie-a/"
+        },
+        {
+          "name": "Opta Analyst – statistiche pubbliche Serie A (riferimento, non dato match-specifico)",
+          "date": "stagione 2025/26 mostrata dal portale",
+          "url": "https://theanalyst.com/competition/serie-a/stats"
         }
       ]
     },
@@ -166,6 +186,16 @@
           "name": "CompactStats – rendimento casa/trasferta",
           "date": "12/12",
           "url": "https://compactstats.com/it/partita/2026-12-12/como-v-bologna/"
+        },
+        {
+          "name": "Diretta.it – calendario e centro partita Serie A",
+          "date": "12/12/2026",
+          "url": "https://www.diretta.it/calcio/italia/serie-a/"
+        },
+        {
+          "name": "Opta Analyst – statistiche pubbliche Serie A (riferimento, non dato match-specifico)",
+          "date": "stagione 2025/26 mostrata dal portale",
+          "url": "https://theanalyst.com/competition/serie-a/stats"
         }
       ]
     },
@@ -219,6 +249,11 @@
           "name": "Lega B – calendario ufficiale",
           "date": "12/12",
           "url": "https://www.legab.it/seriebkt/calendario"
+        },
+        {
+          "name": "Diretta.it – risultati, calendario e classifiche Serie B",
+          "date": "12/12/2026",
+          "url": "https://www.diretta.it/calcio/italia/serie-b/"
         }
       ]
     },
@@ -272,6 +307,11 @@
           "name": "Lega B – calendario ufficiale",
           "date": "12/12",
           "url": "https://www.legab.it/seriebkt/calendario"
+        },
+        {
+          "name": "Diretta.it – risultati, calendario e classifiche Serie B",
+          "date": "12/12/2026",
+          "url": "https://www.diretta.it/calcio/italia/serie-b/"
         }
       ]
     },
@@ -331,6 +371,11 @@
           "name": "Prestige Odds – risultati ultime 5 e statistiche",
           "date": "12/12",
           "url": "https://prestige-odds.com/partite/it/2026-12-12-pisa-ascoli.html"
+        },
+        {
+          "name": "Diretta.it – risultati, calendario e classifiche Serie B",
+          "date": "12/12/2026",
+          "url": "https://www.diretta.it/calcio/italia/serie-b/"
         }
       ]
     },
@@ -389,6 +434,11 @@
           "name": "Lega B – calendario ufficiale",
           "date": "12/12",
           "url": "https://www.legab.it/seriebkt/calendario"
+        },
+        {
+          "name": "Diretta.it – risultati, calendario e classifiche Serie B",
+          "date": "12/12/2026",
+          "url": "https://www.diretta.it/calcio/italia/serie-b/"
         }
       ]
     },
@@ -448,8 +498,19 @@
           "name": "Sampdoria – comunicato ufficiale gara",
           "date": "07/12",
           "url": "https://www.sampdoria.it/ticket-office/serie-b-2026-2027-sampdoria-vicenza/"
+        },
+        {
+          "name": "Diretta.it – risultati, calendario e classifiche Serie B",
+          "date": "12/12/2026",
+          "url": "https://www.diretta.it/calcio/italia/serie-b/"
         }
       ]
     }
-  ]
+  ],
+  "source_policy": {
+    "diretta_it": "Fonte di consultazione per calendario, risultati, classifiche e schede partita. Le pagine sono collegate come riferimenti consultabili; non viene effettuata estrazione automatica o ripubblicazione massiva dei dati.",
+    "opta": "Opta Analyst è consultabile pubblicamente per statistiche selezionate della Serie A e dei giocatori. Nessun dato Opta è attribuito alle singole partite in questa analisi se non è stato verificato direttamente nella relativa pagina.",
+    "serie_b": "Per la Serie B, dove non è stata verificata una copertura Opta pubblica equivalente, usare statistiche accessibili di match center e fonti specialistiche; indicare sempre il provider e la data.",
+    "sisal": "Quote esclusivamente Sisal Matchpoint. Se non verificate, la scheda lo dichiara e non calcola value bet."
+  }
 }
