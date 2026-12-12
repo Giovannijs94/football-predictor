@@ -1,5 +1,6 @@
 (() => {
   const DATA_URL = "./data/fixtures.json";
+  const ITALY_URL = "./data/italy-fixtures.json";
   const RESEARCH_URL = "./data/manual-analysis.json";
   const picker = document.getElementById("date-picker");
   const homePanel = document.querySelector("#home .panel");
@@ -9,6 +10,7 @@
   const homeTarget = homePanel?.querySelector(".empty")?.parentElement || homePanel;
   const matchesTarget = matchesPanel?.querySelector(".empty")?.parentElement || matchesPanel;
   let dataset = null;
+  let italyDataset = {fixtures:[]};
   let research = null;
   const make = (tag, cls, value) => {
     const node = document.createElement(tag);
@@ -27,7 +29,7 @@
   function renderFixtures(target, date) {
     if (!target) return;
     target.replaceChildren();
-    const items = (dataset?.fixtures || []).filter(f => f.date?.slice(0, 10) === date);
+    const items = [...(dataset?.fixtures || []), ...(italyDataset?.fixtures || [])].filter(f => f.date?.slice(0, 10) === date);
     if (!items.length) {
       const empty = make("div", "empty");
       empty.append(make("div", "empty-icon", "⚽"));
@@ -60,7 +62,11 @@
     if (homeTarget) renderFixtures(homeTarget, day);
     if (matchesTarget) renderFixtures(matchesTarget, day);
     if (countMetric) countMetric.textContent =
-      String((dataset?.fixtures || []).filter(f => f.date?.slice(0, 10) === day).length);
+      String([...(dataset?.fixtures || []), ...(italyDataset?.fixtures || [])].filter(f => f.date?.slice(0, 10) === day).length);
+  }
+  async function loadItaly() {
+    try { const response=await fetch(ITALY_URL+"?v="+Date.now(),{cache:"no-store"}); if(!response.ok) throw new Error("not available"); italyDataset=await response.json(); refreshViews(); }
+    catch(e) { italyDataset={fixtures:[]}; }
   }
   async function load() {
     try {
@@ -81,6 +87,7 @@
   }
   picker?.addEventListener("change", refreshViews);
   load();
+  loadItaly();
   loadResearch();
 
   async function loadResearch() {
