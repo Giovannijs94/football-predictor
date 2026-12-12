@@ -93,28 +93,65 @@
   async function loadResearch() {
     const target=document.getElementById("research-cards"), note=document.getElementById("research-updated");
     if(!target||!note)return;
+    const containers = {
+      home: document.getElementById("home-research-preview"),
+      matches: document.getElementById("matches-analysis"),
+      tips: document.getElementById("tips-cards"),
+      analysis: document.getElementById("analysis-cards")
+    };
     try {
       const res=await fetch(RESEARCH_URL+"?v="+Date.now(),{cache:"no-store"});
-      if(!res.ok)throw new Error("not found");
+      if(!res.ok)throw new Error("Analisi non disponibile ("+res.status+")");
       const data=await res.json();
-      note.textContent="Aggiornato: "+new Date(data.updated_at).toLocaleString("it-IT")+" · "+data.scope;
-      for(const m of data.matches){
-        const panel=make("article","panel"), head=make("div","panel-head"), title=make("div");
-        title.append(make("h2","",m.home+" – "+m.away),make("p","",m.competition+" · "+m.kickoff));
-        head.append(title,make("span","pill",m.status_label));panel.append(head);
-        const body=make("div","list");body.append(make("div","notice","PRONOSTICO: "+m.pick+" · rischio "+m.risk));
-        body.append(make("p","",m.conclusion));
-        const grid=make("div","grid");
-        for(const x of m.metrics){const c=make("div","metric");c.append(make("div","label",x.label),make("div","value",x.value),make("div","hint",x.note));grid.append(c)}
-        body.append(grid,make("h3","","Analisi e statistiche"));
-        for(const x of m.analysis)body.append(make("p","","• "+x));
-        body.append(make("h3","","Formazioni e indisponibili"),make("p","",m.team_news));
-        body.append(make("h3","","Quote Sisal"),make("p","",m.sisal_odds));
-        body.append(make("h3","","Fonti"));
-        for(const s of m.sources){const p=make("p","fixture-meta",s.name+" · "+s.date+" · ");const a=make("a","","Apri");a.href=s.url;a.target="_blank";a.rel="noopener noreferrer";p.append(a);body.append(p)}
-        panel.append(body);target.append(panel);
+      research=data;
+      const updated=new Date(data.updated_at);
+      note.textContent="Aggiornato: "+updated.toLocaleString("it-IT")+" · "+data.scope+" · dati da fonti consultate";
+      for(const node of Object.values(containers)) if(node) node.replaceChildren();
+      target.replaceChildren();
+      const selectedDate=picker?.value || new Date().toISOString().slice(0,10);
+      const all=(data.matches||[]).filter(m=>!m.date||m.date===selectedDate);
+      const detailed=(data.matches||[]);
+      const card=(m,compact=false)=>{
+        const panel=make("article","research-card");
+        const h=make("h3","",m.home+" – "+m.away); panel.append(h);
+        panel.append(make("div","meta",(m.competition||"")+(m.kickoff?" · "+m.kickoff:"")+" · "+(m.status_label||"PRE-MATCH")));
+        panel.append(make("div","pick","PRONOSTICO: "+(m.pick||"Non formulato")+" · rischio "+(m.risk||"non stimato")));
+        if(m.conclusion)panel.append(make("p","",m.conclusion));
+        if(!compact){
+          if(m.metrics?.length){
+            const grid=make("div","research-metrics");
+            for(const x of m.metrics){const c=make("div","research-metric");c.append(make("small","",x.label),make("b","",x.value),make("small","",x.note||""));grid.append(c)}
+            panel.append(grid);
+          }
+          if(m.analysis?.length){panel.append(make("h4","","Statistiche e lettura"));for(const x of m.analysis)panel.append(make("p","","• "+x))}
+          if(m.team_news){panel.append(make("h4","","Formazioni e indisponibili"),make("p","",m.team_news))}
+          if(m.sisal_odds){panel.append(make("h4","","Quote Sisal"),make("p","",m.sisal_odds))}
+          if(m.sources?.length){panel.append(make("h4","","Fonti consultate"));for(const s of m.sources){const p=make("p","meta",s.name+" · "+(s.date||""));const a=make("a","","Apri fonte");a.href=s.url;a.target="_blank";a.rel="noopener noreferrer";p.append(" · ",a);panel.append(p)}}
+        }
+        return panel;
+      };
+      for(const m of detailed) target.append(card(m,false));
+      if(containers.home){
+        if(all.length) all.slice(0,4).forEach(m=>containers.home.append(card(m,true)));
+        else containers.home.append(make("p","","Nessuna analisi pubblicata per questa data."));
       }
-    } catch(e){note.textContent="Analisi non disponibile."}
+      if(containers.matches){
+        if(all.length) all.forEach(m=>containers.matches.append(card(m,true)));
+        else containers.matches.append(make("p","","Nessuna analisi disponibile per la data selezionata."));
+      }
+      if(containers.tips){
+        const picks=all.filter(m=>m.pick && !/non formulato|nessun pronostico/i.test(m.pick));
+        if(picks.length)picks.forEach(m=>containers.tips.append(card(m,false)));
+        else containers.tips.append(make("div","notice","Nessun pronostico validato per la data selezionata. Non forziamo selezioni senza dati sufficienti."));
+      }
+      if(containers.analysis){
+        if(all.length) all.forEach(m=>containers.analysis.append(card(m,false)));
+        else containers.analysis.append(make("div","notice","Non ci sono analisi per la data selezionata."));
+      }
+    } catch(e){
+      note.textContent="Analisi non disponibile: "+e.message;
+      for(const node of Object.values(containers)) if(node) node.textContent="Non è stato possibile caricare le analisi. Riprova aggiornando la pagina.";
+    }
   }
 
 })();
