@@ -1,0 +1,181 @@
+{
+  "updated_at": "2026-12-12T11:21:00Z",
+  "scope": "Serie A · 15ª giornata · ricerca manuale",
+  "method": "Le statistiche sono fonti terze aggiornate prima della partita. Quote 1X2/mercati selezionati Sisal non verificate: non si dichiara alcuna value bet.",
+  "matches": [
+    {
+      "id": "cav",
+      "competition": "Serie A",
+      "kickoff": "12/12/2026 · 15:00",
+      "home": "Cagliari",
+      "away": "Venezia",
+      "status_label": "PRE-MATCH",
+      "pick": "Under 3,5 gol (ipotesi)",
+      "risk": "medio-alto",
+      "conclusion": "Il Cagliari segna 0,79 gol a partita e il Venezia 0,71. Il Venezia ha perso tutte le sei trasferte considerate, ma il Cagliari arriva da tre sconfitte consecutive. L'Under 3,5 è una lettura prudente dei dati realizzativi, non una selezione validata da quota Sisal.",
+      "metrics": [
+        {
+          "label": "Punti per gara",
+          "value": "1,14 – 0,71",
+          "note": "Cagliari – Venezia"
+        },
+        {
+          "label": "Gol fatti/gara",
+          "value": "0,79 – 0,71",
+          "note": "Medie stagionali"
+        },
+        {
+          "label": "Gol subiti/gara",
+          "value": "1,50 – 1,86",
+          "note": "Medie stagionali"
+        },
+        {
+          "label": "Casa/trasferta",
+          "value": "2V-1N-3P / 0V-0N-6P",
+          "note": "Rendimento per sede"
+        }
+      ],
+      "analysis": [
+        "Classifica: Cagliari 12º con 16 punti, Venezia 17º con 10.",
+        "Tiri: 10,3 a gara per il Cagliari e 14,9 per il Venezia; possesso medio 41,2% contro 50,4%.",
+        "Il Cagliari ha raccolto 7 punti in sei gare interne; il Venezia è a zero punti nelle sei trasferte riportate.",
+        "La Lega Serie A segnala tre sconfitte consecutive del Cagliari e quattro punti del Venezia nelle ultime due gare."
+      ],
+      "team_news": "Cagliari: squalificati Mendy e Deiola; indisponibili Mina, Liteta e Felici. Venezia: Sverko e Franjic indisponibili secondo la scheda Sisal. Probabili, non ufficiali.",
+      "sisal_odds": "Quota Sisal per Under 3,5 non verificata. Non sostituita con quote di altri operatori.",
+      "sources": [
+        {
+          "name": "FoxesGoal – statistiche e rendimento per sede",
+          "date": "12/12",
+          "url": "https://www.foxesgoal.com/partite/2026-12-12-cagliari-venezia/"
+        },
+        {
+          "name": "Lega Serie A – anteprima",
+          "date": "11/12",
+          "url": "https://en.legaseriea.it/serie-a/news/cagliari-vs-venezia-survival-battle"
+        },
+        {
+          "name": "Sisal – probabili formazioni",
+          "date": "10/12",
+          "url": "https://www.sisal.it/scommesse-matchpoint/blog/fuori-campo/fantacalcio-probabili-formazioni-15-giornata-serie-a-2026-27"
+        }
+      ]
+    },
+    {
+      "id": "les",
+      "competition": "Serie A",
+      "kickoff": "12/12/2026 · 18:00",
+      "home": "Lecce",
+      "away": "Sassuolo",
+      "status_label": "PRE-MATCH",
+      "pick": "Over 1,5 gol",
+      "risk": "medio",
+      "conclusion": "Il modello statistico consultato stima Over 1,5 al 78%. Entrambe le difese concedono molto: 1,93 gol subiti a partita dal Lecce e 2,36 dal Sassuolo. Il dato sostiene almeno due reti più di quanto sostenga Over 2,5 o Goal. Da rivalutare con le formazioni e la quota Sisal.",
+      "metrics": [
+        {
+          "label": "Punti per gara",
+          "value": "0,93 – 0,64",
+          "note": "Lecce – Sassuolo"
+        },
+        {
+          "label": "Gol fatti/gara",
+          "value": "1,00 – 1,21",
+          "note": "Medie stagionali"
+        },
+        {
+          "label": "Gol subiti/gara",
+          "value": "1,93 – 2,36",
+          "note": "Medie stagionali"
+        },
+        {
+          "label": "Over 2,5",
+          "value": "64% – 71%",
+          "note": "Frequenze stagionali"
+        }
+      ],
+      "analysis": [
+        "Classifica: Lecce 15º con 13 punti; Sassuolo 18º con 9.",
+        "Lecce in casa: una vittoria su sei, 6 gol segnati e 14 subiti. Sassuolo fuori: zero vittorie in sette gare, 7 gol fatti e 17 subiti.",
+        "Il modello CompactStats stima Over 1,5 78%, Over 2,5 54%, Goal 53%: il supporto maggiore è per almeno due reti.",
+        "Lecce reduce da vittoria 1-0 sul Napoli; le statistiche stagionali includono però una difesa fragile."
+      ],
+      "team_news": "Lecce: squalificato Gaspar; indisponibili Kaba, Berisha, Gandelman, Pierotti e Ilic; Tiago Gabriel in ballottaggio. Sassuolo: squalificato Bowie; indisponibili Boloca, Koné, Adzic, Leysen e Turati. Probabili, non ufficiali.",
+      "sisal_odds": "Quota Sisal Over 1,5 non verificata; nessuna quota di altri operatori usata come sostituto.",
+      "sources": [
+        {
+          "name": "FoxesGoal – statistiche",
+          "date": "09/12",
+          "url": "https://www.foxesgoal.com/partite/2026-12-12-lecce-sassuolo/"
+        },
+        {
+          "name": "CompactStats – frequenze gol",
+          "date": "12/12",
+          "url": "https://compactstats.com/it/partita/2026-12-12/lecce-v-sassuolo/"
+        },
+        {
+          "name": "Sisal – probabili formazioni",
+          "date": "10/12",
+          "url": "https://www.sisal.it/scommesse-matchpoint/blog/fuori-campo/fantacalcio-probabili-formazioni-15-giornata-serie-a-2026-27"
+        }
+      ]
+    },
+    {
+      "id": "cob",
+      "competition": "Serie A",
+      "kickoff": "12/12/2026 · 20:45",
+      "home": "Como",
+      "away": "Bologna",
+      "status_label": "PRE-MATCH",
+      "pick": "Como 1X",
+      "risk": "medio",
+      "conclusion": "Il Como ha un rendimento interno molto forte: cinque vittorie e un pareggio in sei gare, con un solo gol subito. Il Bologna è però competitivo in trasferta (4 vittorie, 1 pareggio, 2 sconfitte). La doppia chance 1X è più prudente del segno 1 secco. Non è una value bet finché manca la quota Sisal.",
+      "metrics": [
+        {
+          "label": "Punti per gara",
+          "value": "2,07 – 1,57",
+          "note": "Como – Bologna"
+        },
+        {
+          "label": "Gol fatti/gara",
+          "value": "1,64 – 1,29",
+          "note": "Medie stagionali"
+        },
+        {
+          "label": "Gol subiti/gara",
+          "value": "0,86 – 1,07",
+          "note": "Medie stagionali"
+        },
+        {
+          "label": "Casa/trasferta",
+          "value": "5V-1N-0P / 4V-1N-2P",
+          "note": "Rendimento per sede"
+        }
+      ],
+      "analysis": [
+        "Classifica: Como 5º con 29 punti; Bologna 8º con 22.",
+        "Como in casa: 10 gol fatti e uno subito in sei partite; Bologna fuori: 10 gol fatti e sei subiti in sette.",
+        "Il Como produce 17,9 tiri a partita contro 13,8 e ha possesso medio 63,1% contro 48,6%.",
+        "NoFluffPicks riporta xG 2,00 per il Como e 1,52 per il Bologna: stime di fonte terza."
+      ],
+      "team_news": "Como: indisponibili Milla, Jesus Rodriguez e Kean; alcuni ballottaggi. Bologna: indisponibili Happonen, Holm ed Enem; ballottaggi per Miranda, Orsolini e Piccoli. Formazioni non ufficiali.",
+      "sisal_odds": "Quota Sisal 1X non verificata. Nessuna quota Eurobet o di altri operatori sostituisce la quota Sisal.",
+      "sources": [
+        {
+          "name": "FoxesGoal – statistiche e rendimento per sede",
+          "date": "09/12",
+          "url": "https://www.foxesgoal.com/partite/2026-12-12-como-bologna/"
+        },
+        {
+          "name": "NoFluffPicks – xG, tiri e forma",
+          "date": "09/12",
+          "url": "https://nofluffpicks.com/it/partita/como-vs-bologna-2026-12-12"
+        },
+        {
+          "name": "Sisal – probabili formazioni",
+          "date": "10/12",
+          "url": "https://www.sisal.it/scommesse-matchpoint/blog/fuori-campo/fantacalcio-probabili-formazioni-15-giornata-serie-a-2026-27"
+        }
+      ]
+    }
+  ]
+}
