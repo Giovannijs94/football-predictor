@@ -176,12 +176,12 @@ function select(model,history,filter){
    const gap=price?p-1/price:null
    // Direction is a warning, never independent evidence of a win.
    const warning=shift!==null&&shift<-.025
-   const ok=gap!==null&&gap>=.04&&!warning&&p>=.35&&series.at(-1).time>Date.now()-6*3600000
-   const fresh=price && series.at(-1).time>Date.now()-21600000 && series.at(-1).time<=Date.now()
-   return {name,p,price,first,shift,gap,warning,ok,series,fresh,projection:model.prices?.[name]}
+   const ok=gap!==null&&gap>=.04&&!warning&&p>=.52&&gap<=.12&&series.at(-1).time>Date.now()-12*3600000
+   const fresh=price && series.at(-1).time>Date.now()-43200000 && series.at(-1).time<=Date.now()
+   return {source:series.at(-1)?.source,name,p,price,first,shift,gap,warning,ok,series,fresh,projection:model.prices?.[name]}
  })
  const pool=picks.filter(m=>filter==='Tutti'||filter===m.name)
- const ranked=pool.filter(m=>m.ok).sort((a,b)=>b.gap-a.gap)
+ const ranked=pool.filter(m=>m.fresh&&!m.warning&&m.p>=.52&&Math.abs(m.gap)<=.12).sort((a,b)=>b.p-a.p)
  const fallback=pool.filter(m=>!m.price).sort((a,b)=>b.p-a.p)
  return {picks,top:ranked[0]||fallback[0]||pool.sort((a,b)=>b.p-a.p)[0]}
 }

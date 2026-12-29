@@ -34,7 +34,11 @@ def stats(rows,team,side):
     def rate(k,x):
         def mix(group):return .6*avg(k,group)+.4*avg(x,group)
         return .4*mix(games)+.3*mix(games[-5:])+.3*mix(loc or games)
-    return dict(n=len(games),last=games[-1]['day'],form=''.join('V' if g['gf']>g['ga'] else 'P' if g['gf']<g['ga'] else 'N' for g in games[-5:]),
+    def hits(g):
+        x,y=(g['gf'],g['ga']) if side else (g['ga'],g['gf'])
+        return {'1':x>y,'X':x==y,'2':x<y,'1X':x>=y,'X2':x<=y,'12':x!=y,'Goal':min(x,y)>0,'No Goal':min(x,y)==0,'Over 1,5':x+y>=2,'Over 2,5':x+y>=3,'Under 2,5':x+y<=2,'Under 3,5':x+y<=3,'Multigol 2–4':2<=x+y<=4}
+    counts={k:sum(hits(g)[k] for g in loc) for k in hits(games[0])}
+    return dict(counts=counts,n=len(games),last=games[-1]['day'],form=''.join('V' if g['gf']>g['ga'] else 'P' if g['gf']<g['ga'] else 'N' for g in games[-5:]),
         scored=avg('gf'),against=avg('ga'),xg=avg('x') if all(g['hasX'] for g in games) else None,
         venue=len(loc),vg=avg('gf',loc) if loc else None,va=avg('ga',loc) if loc else None,
         attack=rate('gf','x'),defense=rate('ga','y'),halves=len(halves),
@@ -79,6 +83,43 @@ def summary(rows):
     return dict(base=base,teams=teams,through=date(rows[-1]),profile=market_profile(rows))
 out=Path('data/scout.json')
 data=json.loads(out.read_text()) if out.exists() else {'leagues':{},'extra':[]}
+import re
+prices={k:v for k,v in data.get('prices',{}).items() if k[:10]>=today}
+data['prices']=prices
+def record(day,league,home,away,market,value,source):
+    try:q=float(value)
+    except (ValueError,TypeError):return
+    if not 1<q<100:return
+    key='|'.join((day,league,home,away))
+    seq=prices.setdefault(key,{}).setdefault(market,[])
+    if seq and seq[-1]['source']!=source:
+        if source=='Betscanner' and now.timestamp()*1000-seq[-1]['time']<43200000:return
+        seq.clear()
+    seq.append(dict(price=q,time=int(now.timestamp()*1000),source=source))
+    del seq[:-12]
+
+def comparison():
+    url='https://betscanner.it/calcio/competizioni/premier-league-1/incontri?q=101166%7C1X2%7C1'
+    html=Path('premier.html').read_text() if os.getenv('LOCAL_CSV') else urlopen(url,timeout=20).read().decode()
+    names={"Hull City":"Hull","Leeds United":"Leeds","Tottenham Hotspur":"Tottenham","Brighton & Hove Albion":"Brighton","Manchester City":"Man City","Manchester United":"Man United","Nottingham Forest":"Nott'm Forest","AFC Bournemouth":"Bournemouth","Newcastle United":"Newcastle","Coventry City":"Coventry","Ipswich Town":"Ipswich"}
+    html=html.replace(chr(92)+'"', '"')
+    for match in re.finditer('{"eventId":',html):
+        try:
+            event=json.JSONDecoder().raw_decode(html[match.start():])[0]
+            dt=datetime.fromisoformat(event['startTimeIso'].replace('Z','+00:00')).astimezone(rome)
+            if dt<=now or dt>now+timedelta(days=4):continue
+            teams=[names.get(t,t) for t in (event['homeTeam']['name'],event['awayTeam']['name'])]
+            if not all(t in data['leagues']['Premier League']['teams'] for t in teams):continue
+            for group in event['markets']:
+                if group['name'] not in ['1X2','GG/NG','DOPPIA CHANCE','MULTIGOL','UNDER/OVER']:continue
+                for item in group['quotes']:
+                    k=item['name']
+                    if group['name']=='MULTIGOL' and k!='2-4':continue
+                    k={'GG':'Goal','NG':'No Goal','2-4':'Multigol 2–4'}.get(k,k.title().replace('.',','))
+                    if k in ['1','X','2','1X','X2','12','Goal','No Goal','Multigol 2–4','Over 1,5','Over 2,5','Under 2,5','Under 3,5']:
+                        record(dt.date().isoformat(),'Premier League',*teams,k,item['value'],'Betscanner')
+        except (KeyError,ValueError,TypeError):continue
+
 success=0
 for code,league in codes.items():
     try:
@@ -94,8 +135,22 @@ try:
     for r in fetch('fixtures.csv'):
         if r.get('Div') in codes and date(r)>=today:
             dt=datetime.strptime(r['Date']+' '+r['Time'],'%d/%m/%Y %H:%M').replace(tzinfo=ZoneInfo('Europe/London')).astimezone(rome)
+            if dt<=now:continue
+            for market,col in zip(['1','X','2','Over 2,5','Under 2,5'],['H','D','A','>2.5','<2.5']):
+                # Prefer the wider published average. Otherwise average distinct available providers.
+                price=r.get('Avg'+col)
+                if not price:
+                    values=[]
+                    for prefix in ('B365','BFD','BV','BW','PP','SKB'):
+                        try:q=float(r.get(prefix+col) or 0)
+                        except ValueError:continue
+                        if 1<q<100:values.append(q)
+                    if len(values)>=2:price=round(mean(values),2)
+                record(dt.date().isoformat(),codes[r['Div']],r['HomeTeam'],r['AwayTeam'],market,price,'Football-Data')
             extra.append(dict(date=dt.date().isoformat(),time=dt.strftime('%H:%M'),league=codes[r['Div']],home=r['HomeTeam'],away=r['AwayTeam']))
     if extra:data['extra']=extra
+except Exception as e:print(e)
+try:comparison()
 except Exception as e:print(e)
 def compact(v):
     if isinstance(v,dict):return {k:compact(x) for k,x in v.items()}
