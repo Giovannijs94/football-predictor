@@ -149,7 +149,9 @@ function estimate(f,d){
  })
  const markets=probabilities(rates,a,b)
  const prices=projectPrices(l.profile,f,a,b,markets)
- return {a,b,rates,markets,prices}
+ const id=[f.date,f.league,f.home,f.away].join('|')
+ const home={...a,common:a.common||l.details?.[f.home]},away={...b,common:b.common||l.details?.[f.away]}
+ return {a:home,b:away,rates,markets,prices,context:matchSignals(home,away,d.news?.[id],d.prices?.[id]||{})}
 }
 function probabilities(rates,a,b){
  const [h,v]=rates.map(poisson)
@@ -161,7 +163,7 @@ function probabilities(rates,a,b){
  }))
  const goal=(1-h[0])*(1-v[0]),sum=rates[0]+rates[1],tot=poisson(sum)
  const markets={'1':one,X:x,'2':1-one-x,'1X':one+x,'X2':1-one,'12':1-x,'Over 2,5':over,'Under 2,5':1-over,Goal:goal,'No Goal':1-goal,
- 'Over 1,5':1-tot[0]-tot[1],'Under 3,5':1-over+tot[3],'Multigol 2–4':tot[2]+tot[3]+tot[4]}
+ 'Under 1,5':tot[0]+tot[1],'Over 3,5':over-tot[3],'Over 1,5':1-tot[0]-tot[1],'Under 3,5':1-over+tot[3],'Multigol 2–4':tot[2]+tot[3]+tot[4]}
  if(Math.min(a.halves,b.halves)>=6){
    const share=(a.first+b.first+9)/(a.total+b.total+20)
    const range=r=>poisson(r).slice(1,5).reduce((s,p)=>s+p,0)
@@ -169,23 +171,131 @@ function probabilities(rates,a,b){
  }
  return markets
 }
-function select(model,history,filter){
- const picks=Object.entries(model.markets).map(([name,p])=>{
-   const series=history[name]||[],price=series.at(-1)?.price,first=series[0]?.price
-   const shift=series.length>1?1/price-1/first:null
-   const gap=price?p-1/price:null
-   // Direction is a warning, never independent evidence of a win.
-   const warning=shift!==null&&shift<-.025
-   const ok=gap!==null&&gap>=.04&&!warning&&p>=.52&&gap<=.12&&series.at(-1).time>Date.now()-12*3600000
-   const fresh=price && series.at(-1).time>Date.now()-43200000 && series.at(-1).time<=Date.now()
-   return {source:series.at(-1)?.source,name,p,price,first,shift,gap,warning,ok,series,fresh,projection:model.prices?.[name]}
- })
- const pool=picks.filter(m=>filter==='Tutti'||filter===m.name)
- const ranked=pool.filter(m=>m.fresh&&!m.warning&&m.p>=.52&&Math.abs(m.gap)<=.12).sort((a,b)=>b.p-a.p)
- const fallback=pool.filter(m=>!m.price).sort((a,b)=>b.p-a.p)
- return {picks,top:ranked[0]||fallback[0]||pool.sort((a,b)=>b.p-a.p)[0]}
+// Treat market movement as evidence for sorting, never as betting volume.
+const pairs=[['1','X','2'],['Over 1,5','Under 1,5'],['Over 2,5','Under 2,5'],['Over 3,5','Under 3,5'],['Goal','No Goal']]
+function marketSignal(history,name){
+ const raw=history[name]||[], last=raw.at(-1),price=last?.price
+ const series=raw.filter(t=>t.source===last.source && t.time>=last.time-86400000 && t.time<=last.time)
+ const first=series[0]?.price
+ const change=series.length>1?price/first-1:null
+ const group=pairs.find(g=>g.includes(name))
+ function fair(t){
+   if(!t||!group)return null
+   const values=group.map(k=>history[k]?.find(r=>r.time===t.time&&r.source===t.source)?.price)
+   if(!values.every(q=>q>1))return null
+   return (1/t.price)/values.reduce((s,q)=>s+1/q,0)
+ }
+ const consensus=fair(last),start=fair(series[0])
+ const normalized=consensus!=null&&start!=null
+ const shift=change==null?null:normalized?consensus-start:1/price-1/first
+ const fresh=!!price&&last.time>Date.now()-43200000&&last.time<=Date.now()
+ const drop=fresh&&change<=-.02&&shift>=.01&&series.at(-2).price>=price
+ return {name,series,price,first,consensus,normalized,change,shift,source:last?.source,fresh,drop,warning:shift!=null&&shift<-.025}
 }
-
+function normalizePlayer(s){
+ return (s||'').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'')
+}
+function teamContext(news,i){
+ const report=news?.preview?.teams[i], info=news?.espn?.teams[i]
+ const confirmed=info?.confirmed, sheet=confirmed||report, prior=info?.previous
+ const out=report?.out||[],doubt=report?.doubt||[]
+ const absent=new Set(out.map(s=>normalizePlayer(s.split('(')[0])))
+ const roster=new Set(sheet?.xi?.map(normalizePlayer))
+ const scorer=info?.leaders?.find(p=>p.goals>0)
+ const missing=scorer&&sheet?.xi&&(confirmed?!confirmed.ids.includes(scorer.id):
+   ![scorer.surname,scorer.name].some(n=>roster.has(normalizePlayer(n))))
+ const scorerOut=!!(scorer&&missing&&(confirmed||absent.has(normalizePlayer(scorer.surname))))
+ const changed=confirmed&&prior?prior.ids.filter(id=>!confirmed.ids.includes(id)).length:null
+ const conflict=!confirmed&&news?.check?.side===i&&sheet?.xi&&
+    roster.has(normalizePlayer(news.check.player))!==news.check.starts
+ const defensiveChanges=prior?.xi.filter((player,j)=>{
+    if(!/^(G$|D|CB|CD|LB|RB|LCB|RCB|LWB|RWB)/.test(prior.roles[j]))return false
+    if(confirmed)return !confirmed.ids.includes(prior.ids[j])
+    const full=normalizePlayer(player)
+    return sheet?.xi&&!Array.from(roster).some(n=>full.endsWith(n))
+ })||[]
+ const unavailable=prior?.xi.filter((player,j)=>{
+    if(!/^(G$|D|CB|CD|LB|RB|LCB|RCB|LWB|RWB)/.test(prior.roles[j]))return false
+    if(confirmed)return !confirmed.ids.includes(prior.ids[j])
+    const full=normalizePlayer(player)
+    return [...absent].some(n=>n.length>=4&&full.endsWith(n))
+ })||[]
+ const shape=sheet?.shape?.split('-').map(Number)
+ const backFive=shape?.[0]===5
+ return {defensiveChanges,conflict,report,info,confirmed,sheet,out,doubt,scorer,scorerOut,missing,changed,unavailable,backFive}
+}
+function matchSignals(a,b,news,history){
+ const teams=[0,1].map(i=>teamContext(news,i))
+ const recent=[a.common?.recent,b.common?.recent], split=[a.split,b.split]
+ const paired=(list,fields)=>list.every(t=>fields.every(k=>Number.isFinite(t?.[k])))?
+    list.reduce((s,t)=>s+fields.reduce((r,k)=>r+t[k],0),0)/2:null
+ const recentX=paired(recent,['xg','xga']),venueX=paired(split,['xg','xga'])
+ const shots=paired(recent,['sot','allowed']),volume=paired(recent,['shots','concededShots'])
+ const goals=paired(recent,['gf','ga'])
+ const over=marketSignal(history,'Over 2,5')
+ const pace=[]
+ if(goals>=3.2)pace.push('almeno 3,2 gol a partita nelle ultime cinque')
+ if(recentX>=3.1)pace.push('almeno 3,1 xG complessivi recenti')
+ if(venueX>=3.1)pace.push('almeno 3,1 xG nelle gare in casa e fuori')
+ if(shots>=10||volume>=30)pace.push('molti tiri nelle ultime cinque')
+ if(over.fresh&&over.consensus>=.57)pace.push('mercato orientato verso almeno tre gol')
+ return {teams,recentX,venueX,shots,volume,goals,over,pace,news}
+}
+function assess(model,m,p){
+ const {a,b,context:c}=model
+ const {name,price,fresh,warning,drop}=m
+ const gap=price?p-1/price:null
+ const recentA=a.recentHits?.[name],recentB=b.recentHits?.[name]
+ const form=Number.isFinite(recentA+recentB)?(recentA+recentB)/10:null
+ const local=(a.counts?.[name]+b.counts?.[name])/(a.venue+b.venue)
+ const reasons=[],notes=[]
+ const under=name.startsWith('Under'),over=name.startsWith('Over')
+ const line25=name.endsWith('2,5')
+ if(warning)reasons.push('Movimento di quota contrario')
+ if(c){
+   if(under){
+     if(name==='Under 1,5')reasons.push('Soglia stretta · solo analisi')
+     if(line25)reasons.push('Under 2,5 in osservazione · campione di verifica insufficiente')
+     if(c.pace.length>=2)reasons.push('Ritmo alto · '+c.pace.join(', '))
+     if(c.over.drop)reasons.push('Quota Over 2,5 in ribasso')
+     if(form==null||!Number.isFinite(local)||c.recentX==null)reasons.push('Dati insufficienti per valutare l’Under')
+     else if(form<(line25 ? .6 : .7)||local<(line25 ? .55 : .65))reasons.push('Poche conferme tra ultime cinque e casa/trasferta')
+     if(p<(line25 ? .57 : .68))reasons.push('Margine statistico ridotto per questa soglia')
+     if(c.teams.some(t=>t.unavailable.length>=2))reasons.push('Difesa rimaneggiata rispetto all’ultima gara')
+     else if(c.teams.some(t=>t.defensiveChanges.length>=2)&&c.recentX>=2.8)reasons.push('Almeno due possibili cambi difensivi con xG recenti elevati')
+     if(c.recentX>=(line25?2.85:3.45)&&c.shots>=8.5)reasons.push('Occasioni e tiri in porta sconsigliano l’Under')
+   }
+   if((over||name==='Goal')&&form!=null&&form<.4)reasons.push('Esito poco frequente nelle ultime cinque')
+   if((name==='Goal'||over)&&c.teams.every(t=>t.backFive))notes.push('Entrambe con difesa a cinque')
+   if(c.teams.some(t=>t.changed>=5))notes.push('Almeno cinque cambi fra i titolari')
+   if(c.teams.some(t=>t.sheet?.xi?.length!==11))notes.push('Formazioni incomplete')
+   if(c.teams.some(t=>t.conflict))notes.push('Fonti discordanti su '+c.news.check.player)
+   if(c.teams.some(t=>t.out.length>=5))notes.push('Numerose indisponibilità')
+   c.teams.forEach((t,i)=>{
+     if(!t.missing||t.conflict)return
+     if(t.scorerOut&&(name==='Goal'||name==='Over 2,5'||name===String(i+1))){
+       reasons.push(t.scorer.name+' fuori dall’undici')
+     }else if(over||name==='Goal'||name===String(i+1)){
+       notes.push(t.scorer.name+' non figura tra i titolari '+(t.confirmed?'pubblicati':'previsti'))
+     }
+   })
+   if(over&&c.recentX!=null&&c.recentX<2.1&&c.goals<2.2)reasons.push('Produzione offensiva recente contenuta')
+ }
+ const blocked=reasons.length>0
+ // Same evidence for the daily cards and the multi-event search.
+ const support=.55*p+.25*(Number.isFinite(local)?local:p)+.20*(form??p)
+ const merit=support-.7*Math.abs(gap??0)-.022*notes.length+(drop?(m.normalized ? .025 : .01):0)
+ const ok=fresh&&!blocked&&gap>=.04&&p>=.52&&gap<=.12
+ return {...m,p,gap,ok,blocked,reasons,notes,form,local,merit,projection:model.prices?.[name]}
+}
+function select(model,history,filter){
+ const picks=Object.entries(model.markets).map(([name,p])=>assess(model,marketSignal(history,name),p))
+ const pool=picks.filter(m=>filter==='Tutti'||filter===m.name)
+ const ranked=pool.filter(m=>m.fresh&&!m.blocked&&m.p>=.52&&Math.abs(m.gap)<=.12).sort((a,b)=>b.merit-a.merit)
+ const fallback=pool.filter(m=>!m.price&&!m.blocked).sort((a,b)=>b.merit-a.merit)
+ const top=ranked[0]||fallback[0]||(filter==='Tutti'?null:pool[0])
+ return {picks,top}
+}
 // Reconstruct a pair of scoring rates from 1/2 and Over/Under 2.5 ratios.
 // These prices are projections, never snapshots of current offers.
 function solveRatio(lo,hi,fn,target){

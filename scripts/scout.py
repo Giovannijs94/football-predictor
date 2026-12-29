@@ -23,7 +23,11 @@ def stats(rows,team,side):
         a,b=('H','A') if h else ('A','H')
         gf,ga=int(r['FT'+a+'G']),int(r['FT'+b+'G'])
         first=int(r['HTHG'])+int(r['HTAG']) if r.get('HTHG') and r.get('HTAG') else None
-        games.append(dict(day=date(r),venue=h==side,gf=gf,ga=ga,
+        metrics={'shots':a+'S','concededShots':b+'S','sot':a+'ST','allowed':b+'ST','corners':a+'C',
+                 'againstCorners':b+'C','fouls':a+'F','yellow':a+'Y','red':a+'R'}
+        detail={k:float(r[col]) if r.get(col,'').isdigit() else None for k,col in metrics.items()}
+        games.append(dict(**detail,opponent=r['AwayTeam' if h else 'HomeTeam'],home=h,
+            second=gf+ga-first if first is not None else None,day=date(r),venue=h==side,gf=gf,ga=ga,
             x=float(r[a+'xG']) if r.get(a+'xG') else gf,
             y=float(r[b+'xG']) if r.get(b+'xG') else ga,
             hasX=bool(r.get(a+'xG') and r.get(b+'xG')),first=first))
@@ -38,7 +42,25 @@ def stats(rows,team,side):
         x,y=(g['gf'],g['ga']) if side else (g['ga'],g['gf'])
         return {'1':x>y,'X':x==y,'2':x<y,'1X':x>=y,'X2':x<=y,'12':x!=y,'Goal':min(x,y)>0,'No Goal':min(x,y)==0,'Over 1,5':x+y>=2,'Over 2,5':x+y>=3,'Under 2,5':x+y<=2,'Under 3,5':x+y<=3,'Multigol 2–4':2<=x+y<=4}
     counts={k:sum(hits(g)[k] for g in loc) for k in hits(games[0])}
-    return dict(counts=counts,n=len(games),last=games[-1]['day'],form=''.join('V' if g['gf']>g['ga'] else 'P' if g['gf']<g['ga'] else 'N' for g in games[-5:]),
+    def breakdown(group):
+        if not group:return {}
+        def values(field):
+            seq=[g[field] for g in group if g.get(field) is not None]
+            return mean(seq) if len(seq)==len(group) else None
+        return dict(n=len(group),gf=values('gf'),ga=values('ga'),
+                    xg=values('x') if all(g['hasX'] for g in group) else None,
+                    xga=values('y') if all(g['hasX'] for g in group) else None,
+                    clean=sum(g['ga']==0 for g in group),blank=sum(g['gf']==0 for g in group),
+                    goals1=values('first'),goals2=values('second'),
+                    **{k:values(k) for k in metrics},
+                    over25=sum(g['gf']+g['ga']>=3 for g in group),
+                    over35=sum(g['gf']+g['ga']>=4 for g in group),
+                    btts=sum(min(g['gf'],g['ga'])>0 for g in group))
+    last5=games[-5:]
+    recent={k:sum(hits(g)[k] for g in last5) for k in counts}
+    common=dict(season=breakdown(games),recent=breakdown(last5),
+                results=[[g['day'],g['opponent'],g['home'],g['gf'],g['ga']] for g in last5])
+    return dict(common=common,split=breakdown(loc),recentHits=recent,counts=counts,n=len(games),last=games[-1]['day'],form=''.join('V' if g['gf']>g['ga'] else 'P' if g['gf']<g['ga'] else 'N' for g in games[-5:]),
         scored=avg('gf'),against=avg('ga'),xg=avg('x') if all(g['hasX'] for g in games) else None,
         venue=len(loc),vg=avg('gf',loc) if loc else None,va=avg('ga',loc) if loc else None,
         attack=rate('gf','x'),defense=rate('ga','y'),halves=len(halves),
@@ -80,7 +102,12 @@ def market_profile(rows):
 def summary(rows):
     base=[mean(int(r[k]) for r in rows) for k in ('FTHG','FTAG')]
     teams={t:[stats(rows,t,h) for h in (True,False)] for t in sorted(set(r['HomeTeam'] for r in rows)|set(r['AwayTeam'] for r in rows))}
-    return dict(base=base,teams=teams,through=date(rows[-1]),profile=market_profile(rows))
+    details={}
+    for team,(home,away) in teams.items():
+        if home and away:
+            details[team]=home.pop('common')
+            away.pop('common')
+    return dict(base=base,teams=teams,details=details,through=date(rows[-1]),profile=market_profile(rows))
 out=Path('data/scout.json')
 data=json.loads(out.read_text()) if out.exists() else {'leagues':{},'extra':[]}
 import re
@@ -95,8 +122,10 @@ def record(day,league,home,away,market,value,source):
     if seq and seq[-1]['source']!=source:
         if source=='Betscanner' and now.timestamp()*1000-seq[-1]['time']<43200000:return
         seq.clear()
-    seq.append(dict(price=q,time=int(now.timestamp()*1000),source=source))
-    del seq[:-12]
+    stamp=int(now.timestamp()*1000)
+    if seq and seq[-1]['time']==stamp:return
+    seq.append(dict(price=q,time=stamp,source=source))
+    del seq[:-48]
 
 def comparison():
     url='https://betscanner.it/calcio/competizioni/premier-league-1/incontri?q=101166%7C1X2%7C1'
@@ -116,12 +145,13 @@ def comparison():
                     k=item['name']
                     if group['name']=='MULTIGOL' and k!='2-4':continue
                     k={'GG':'Goal','NG':'No Goal','2-4':'Multigol 2–4'}.get(k,k.title().replace('.',','))
-                    if k in ['1','X','2','1X','X2','12','Goal','No Goal','Multigol 2–4','Over 1,5','Over 2,5','Under 2,5','Under 3,5']:
+                    if k in ['1','X','2','1X','X2','12','Goal','No Goal','Multigol 2–4','Over 1,5','Over 2,5','Under 2,5','Under 3,5','Over 3,5','Under 1,5']:
                         record(dt.date().isoformat(),'Premier League',*teams,k,item['value'],'Betscanner')
         except (KeyError,ValueError,TypeError):continue
 
+quick=os.getenv("QUICK_REFRESH")=="1" and bool(data["leagues"])
 success=0
-for code,league in codes.items():
+for code,league in ([] if quick else codes.items()):
     try:
         rows=sorted([r for r in fetch('mmz4281/2627/'+code+'.csv') if r.get('FTHG','').isdigit() and r['FTAG'].isdigit() and date(r)<today],key=date)
         s=summary(rows)
@@ -129,7 +159,7 @@ for code,league in codes.items():
             data['leagues'][league]=s
             success+=1
     except Exception as e: print(league,e)
-if not success: raise RuntimeError('No valid updates')
+if not success and not quick and not data['leagues']:raise RuntimeError('No data available')
 try:
     extra=[]
     for r in fetch('fixtures.csv'):
@@ -148,10 +178,15 @@ try:
                     if len(values)>=2:price=round(mean(values),2)
                 record(dt.date().isoformat(),codes[r['Div']],r['HomeTeam'],r['AwayTeam'],market,price,'Football-Data')
             extra.append(dict(date=dt.date().isoformat(),time=dt.strftime('%H:%M'),league=codes[r['Div']],home=r['HomeTeam'],away=r['AwayTeam']))
-    if extra:data['extra']=extra
+    data['extra']=extra or [g for g in data.get('extra',[]) if g['date']>=today]
 except Exception as e:print(e)
 try:comparison()
 except Exception as e:print(e)
+if not os.getenv('LOCAL_CSV'):
+    try:
+        from team_news import update
+        update(data,now)
+    except Exception as e:print('Team news',e)
 def compact(v):
     if isinstance(v,dict):return {k:compact(x) for k,x in v.items()}
     if isinstance(v,list):return list(map(compact,v))
