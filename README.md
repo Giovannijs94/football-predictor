@@ -1,41 +1,22 @@
 # Football Predictor
 
-Web app responsive per calendario calcistico, analisi statistica e valutazione dei mercati di Sisal Matchpoint.
+[Apri l’app](https://giovannijs94.github.io/football-predictor/)
 
-## Calendario gratuito senza registrazione
+Il calendario segue Europe/Rome. Seleziona un giorno, un campionato e un mercato per confrontare le probabilità. La stella salva la partita sul dispositivo per la data scelta.
 
-Il calendario usa i file JSON pubblici del progetto OpenFootball (football.json), senza account, token, chiavi API o pagamenti.
+## Dati
 
-Competizioni attualmente collegate per la stagione 2026/27:
-- Serie A italiana
-- Premier League inglese
-- Bundesliga tedesca
-- La Liga spagnola
-- Ligue 1 francese
-- Eredivisie olandese
-- Primeira Liga portoghese
+- [OpenFootball](https://github.com/openfootball/football.json), CC0, alimenta data/fixtures.json. Orari inglesi e portoghesi convertiti in ora italiana. Nessun servizio live garantito.
+- [Football-Data](https://www.football-data.co.uk/) fornisce risultati, parziali e xG per le statistiche aggregate delle due serie italiane e dei massimi campionati inglese, francese, spagnolo, tedesco, olandese e portoghese. Il file fixtures.csv integra il calendario solo per le gare disponibili. Copertura parziale della Serie B.
+- Il workflow Statistiche prepartita esegue scripts/scout.py quattro volte al giorno. Conserva l’ultima serie valida per ogni campionato in caso di errori. Stagione 2026/27. Al cambio stagione aggiornare anche le corrispondenze tra i nomi delle squadre in assets/model.js.
+- Gli studi manuali restano consultabili per la loro data originale.
 
-Il workflow GitHub Actions scarica i file pubblici e aggiorna data/fixtures.json cinque volte al giorno. Il sito legge il file pubblicato tramite GitHub Pages.
+## Metodo
 
-### Limiti importanti della fonte
+Il modello combina gol e xG, forma delle ultime cinque gare e rendimento interno o esterno. Usa Poisson indipendenti e corregge le medie verso quelle del campionato. Il dettaglio di ogni gara spiega pesi e limiti. Nessuna previsione senza almeno sei gare stagionali e due nella sede pertinente, con ultimo risultato entro 35 giorni. Il multigol richiede sei parziali per parte. Formazioni, marcatori e infortuni non sono modellati.
 
-- OpenFootball è un progetto comunitario, non un servizio con SLA.
-- I file JSON della stagione più recente vengono rigenerati quotidianamente dai dati Football.TXT, ma gli archivi Football.TXT upstream non hanno un aggiornamento automatico giornaliero garantito.
-- Gli orari possono mancare; in quel caso il sito mostra "Orario da definire" e non inventa un orario.
-- La copertura dipende dai file effettivamente presenti nella stagione. In questa versione non sono inclusi file per Champions League, Europa League o altre coppe.
-- I risultati e gli orari non sono un feed live garantito.
+Le quote Sisal sono inserite manualmente e memorizzate in localStorage. La variazione è misurata dalla prima all’ultima rilevazione dello stesso mercato. Una diminuzione della probabilità implicita superiore a 2,5 punti esclude la segnalazione favorevole. Le quote non correggono direttamente la probabilità del modello. Non si effettuano puntate.
 
-Fonte: https://github.com/openfootball/football.json
-Licenza dichiarata dal progetto: CC0 / pubblico dominio.
+## Sviluppo
 
-## Stato delle altre funzioni
-
-- Quote Sisal non ancora collegate: non mostriamo quote di altri operatori come se fossero Sisal.
-- Statistiche avanzate, xG, indisponibili e formazioni non sono ancora integrate.
-- I pronostici non saranno pubblicati se i dati sono insufficienti.
-- L'app non piazza scommesse e non garantisce vincite.
-
-## Aggiornamento
-
-GitHub Actions → workflow "Aggiorna calendario calcio" → Run workflow.
-Non servono segreti GitHub né registrazioni a servizi esterni.
+Avviare con `python3 -m http.server 8000`. Per aggiornare gli aggregati usare `python3 scripts/scout.py`. I CSV originali non sono pubblicati nel repository. Nessuna chiave API richiesta.
