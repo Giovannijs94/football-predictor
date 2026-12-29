@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Football Predictor",
+  "short_name": "Football Predictor",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0a101a",
+  "background_color": "#0a101a",
+  "icons": [
+    {
+      "src": "./assets/icons/football-predictor-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/football-predictor-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
