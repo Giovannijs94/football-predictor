@@ -50,6 +50,33 @@ body:has(dialog[open]){overflow:hidden}
  .logo{font-size:17px}#days{gap:4px}#days button{min-width:39px;padding:5px 1px;font-size:11px}
  #date{width:128px;padding:6px}input{font-size:16px}.panel{padding:14px}
 }
+.shortcut{background:#122539;border-color:#264761;margin-bottom:14px;font-size:14px}.shortcut b{color:var(--mint)}
+.ticketWrap{max-width:680px;margin:auto}
+.targets,.switches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.targets button,.switches button{padding:7px 3px}
+.targets strong,.targets span,.amount strong,.legmain strong{display:block}
+.targets strong{font-size:26px;line-height:1.2}
+.targets span{font-size:13px;font-variant-numeric:tabular-nums;color:var(--mint)}
+.targets [aria-pressed=true]{background:var(--mint);color:#08261e}
+.targets [aria-pressed=true] *{color:inherit}
+.switches{grid-template-columns:1fr 1fr;font-size:13px}
+.switches [aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#143631}
+.ticket{background:var(--card);border:1px solid #294459;border-radius:20px;overflow:hidden}
+.stub,.summary{padding:16px 20px}
+.stub{background:linear-gradient(112deg,#123b3d,#122939);border-bottom:1px dashed #578480}
+.amount{text-align:right;font-variant-numeric:tabular-nums;flex-shrink:0}
+.amount strong{font-size:22px;letter-spacing:-.7px;color:var(--mint)}
+.stub strong{font-size:34px;line-height:1.2}
+.leg,.legmain{display:flex;align-items:center}
+.leg{margin:0 10px;border-bottom:1px solid var(--line)}
+.legmain{padding:14px 6px;flex:1;justify-content:space-between;text-align:left;gap:7px}
+.legmain,.omit{border-color:transparent;background:transparent}
+.legmain b{color:#b7d5ff;font-size:13px}.legmain small{font-weight:500;font-size:12px}
+.omit{font-size:20px;padding:4px 8px;color:var(--muted)}
+.summary{background:#101a28}
+@media(min-width:741px) and (max-width:1000px){nav{gap:2px}nav button{padding:5px;font-size:13px}nav svg{display:block;margin:auto}}
+@media(max-width:740px){nav button{font-size:clamp(10px,2.85vw,12px);white-space:nowrap}nav button[data-tab="4"]{color:var(--mint)}.shortcut{font-size:13px;gap:4px;padding:10px}.ticketWrap .tag{letter-spacing:1px}.ticketWrap .row{gap:6px}.ticketWrap .row small{font-size:12px}}
+.reason{display:block;font-size:11px!important;line-height:1.35;margin-top:3px}
 </style></head>
 <body><header><div class="logo"><svg width="32" height="36" viewBox="0 0 32 36"><path fill="#70f5be" d="M1 2h30v20L16 35 1 22Z"/><path fill="#09221e" d="M10 8h16l-2 5H14l-1 3h8l-2 5h-8l-2 5-4-4Z"/></svg><span>FOOTBALL <em>PREDICTOR</em></span></div><nav id="nav"></nav><button id="refresh" aria-label="Aggiorna dati">↻</button></header>
 <main><div class="row"><div><div class="tag" id="month"></div><h1 id="title">Giornata</h1></div><input id="date" aria-label="Calendario" type="date"></div>
@@ -57,4 +84,4 @@ body:has(dialog[open]){overflow:hidden}
 <div id="content" aria-live="polite">Caricamento delle partite…</div>
 <footer>Orari italiani · Stime sperimentali, nessuna garanzia di vincita · 18+<p id="source"></p></footer></main>
 <dialog id="sheet"><header><h2 id="match"></h2><button aria-label="Chiudi" id="close">✕</button></header><div id="detail"></div></dialog>
-<script src="assets/model.js"></script><script src="assets/board.js"></script></body></html>
+<script src="assets/model.js?v=slips1"></script><script src="assets/tickets.js?v=slips1"></script><script src="assets/board.js?v=slips1"></script></body></html>

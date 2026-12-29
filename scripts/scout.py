@@ -1,4 +1,4 @@
-"""Generate pre-match summaries only. No bookmaker prices are imported."""
+"""Generate pre-match summaries only. Only aggregate statistics are published."""
 import csv, io, json, os, math
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -40,10 +40,43 @@ def stats(rows,team,side):
         attack=rate('gf','x'),defense=rate('ga','y'),halves=len(halves),
         combo=sum(1<=g['first']<=4 and 1<=g['gf']+g['ga']-g['first']<=4 for g in halves),
         first=sum(g['first'] for g in halves),total=sum(g['gf']+g['ga'] for g in halves))
+def market_profile(rows):
+    """Fit opponent-adjusted ratings from completed matches. Export aggregates only."""
+    from statistics import median
+    pairs=[]
+    for r in rows:
+        try:
+            odds=[float(r['AvgC'+k]) for k in ('H','D','A','>2.5','<2.5')]
+        except (ValueError,TypeError,KeyError):
+            continue
+        if not all(1<x<500 for x in odds):continue
+        h,d,a,o,u=[1/x for x in odds]
+        if not (1<h+d+a<1.3 and 1<o+u<1.3):continue
+        pairs.append((r['HomeTeam'],r['AwayTeam'],math.log(h/a),math.log(o/u),h+d+a,o+u))
+    if len(pairs)<30:return None
+    base=[mean(g[k] for g in pairs) for k in (2,3)]
+    result={}
+    for col,sign in [(2,-1),(3,1)]:
+        # Ridge regression by coordinate descent. Difference for 1X2, sum for totals.
+        games={}
+        for g in pairs:
+            a,b=g[:2]
+            y=g[col]-base[col-2]
+            games.setdefault(a,[]).append((b,y))
+            games.setdefault(b,[]).append((a,sign*y))
+        rating=dict.fromkeys(games,0)
+        for _ in range(24):
+            for team,group in games.items():
+                rating[team]=sum(y-sign*rating[other] for other,y in group)/(len(group)+1.5)
+        for team,value in rating.items():
+            result.setdefault(team,[len(games[team])]).append(value)
+    return dict(n=len(pairs),base=base,teams=result,
+                margin=[median(g[k] for g in pairs) for k in (4,5)])
+
 def summary(rows):
     base=[mean(int(r[k]) for r in rows) for k in ('FTHG','FTAG')]
     teams={t:[stats(rows,t,h) for h in (True,False)] for t in sorted(set(r['HomeTeam'] for r in rows)|set(r['AwayTeam'] for r in rows))}
-    return dict(base=base,teams=teams,through=date(rows[-1]))
+    return dict(base=base,teams=teams,through=date(rows[-1]),profile=market_profile(rows))
 out=Path('data/scout.json')
 data=json.loads(out.read_text()) if out.exists() else {'leagues':{},'extra':[]}
 success=0

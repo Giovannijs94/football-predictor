@@ -147,6 +147,11 @@ function estimate(f,d){
    const weight=Math.min(t.n,other.n)/(Math.min(t.n,other.n)+5)
    return l.base[i]*(1-weight+weight*(t.attack+other.defense)/(2*avg))
  })
+ const markets=probabilities(rates,a,b)
+ const prices=projectPrices(l.profile,f,a,b,markets)
+ return {a,b,rates,markets,prices}
+}
+function probabilities(rates,a,b){
  const [h,v]=rates.map(poisson)
  let one=0,x=0,over=0
  h.forEach((p,i)=>v.forEach((q,j)=>{
@@ -162,7 +167,7 @@ function estimate(f,d){
    const range=r=>poisson(r).slice(1,5).reduce((s,p)=>s+p,0)
    markets[combo]=range(sum*share)*range(sum*(1-share))
  }
- return {a,b,rates,markets}
+ return markets
 }
 function select(model,history,filter){
  const picks=Object.entries(model.markets).map(([name,p])=>{
@@ -172,10 +177,41 @@ function select(model,history,filter){
    // Direction is a warning, never independent evidence of a win.
    const warning=shift!==null&&shift<-.025
    const ok=gap!==null&&gap>=.04&&!warning&&p>=.35&&series.at(-1).time>Date.now()-6*3600000
-   return {name,p,price,first,shift,gap,warning,ok,series}
+   const fresh=price && series.at(-1).time>Date.now()-21600000 && series.at(-1).time<=Date.now()
+   return {name,p,price,first,shift,gap,warning,ok,series,fresh,projection:model.prices?.[name]}
  })
  const pool=picks.filter(m=>filter==='Tutti'||filter===m.name)
  const ranked=pool.filter(m=>m.ok).sort((a,b)=>b.gap-a.gap)
  const fallback=pool.filter(m=>!m.price).sort((a,b)=>b.p-a.p)
  return {picks,top:ranked[0]||fallback[0]||pool.sort((a,b)=>b.p-a.p)[0]}
+}
+
+// Reconstruct a pair of scoring rates from 1/2 and Over/Under 2.5 ratios.
+// These prices are projections, never snapshots of current offers.
+function solveRatio(lo,hi,fn,target){
+ for(let i=0;i<20;i++){
+   const mid=(lo+hi)/2
+   if(fn(mid)<target)lo=mid
+   else hi=mid
+ }
+ return (lo+hi)/2
+}
+function projectPrices(profile,f,a,b,markets){
+ const home=profile?.teams[f.home],away=profile?.teams[f.away]
+ if(!home||!away||Math.min(home[0],away[0])<6)return {}
+ const balance=profile.base[0]+home[1]-away[1]
+ const total=profile.base[1]+home[2]+away[2]
+ const goals=solveRatio(.4,7,t=>Math.log(Math.exp(t)/(1+t+t*t/2)-1),total)
+ const host=solveRatio(.01,goals-.01,h=>{
+    const v=probabilities([h,goals-h],a,b)
+    return Math.log(v['1']/v['2'])
+ },balance)
+ const historical=probabilities([host,goals-host],a,b)
+ const result={}
+ for(const [k,p] of Object.entries(markets)){
+   const margin=profile.margin[['1','X','2','1X','12','X2'].includes(k)?0:1]
+   const implied=(historical[k]*.8+p*.2)*margin
+   if(implied>0&&implied<.996)result[k]=Math.round(100/implied)/100
+ }
+ return result
 }
