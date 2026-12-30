@@ -140,7 +140,7 @@ function poisson(rate){
 const combo='1–4 1T + 1–4 2T'
 function estimate(f,d){
  const l=d.leagues[f.league],a=l?.teams[f.home]?.[0],b=l?.teams[f.away]?.[1]
- if(!a||!b||[a,b].some(t=>t.venue<2||t.last>=f.date||Date.parse(f.date)-Date.parse(t.last)>35*86400000))return
+ if(!a||!b||[a,b].some(t=>t.n<6||t.venue<2||t.last>=f.date||Date.parse(f.date)-Date.parse(t.last)>35*86400000))return
  const avg=(l.base[0]+l.base[1])/2
  const rates=[a,b].map((t,i)=>{
    const other=i?a:b
@@ -151,7 +151,16 @@ function estimate(f,d){
  const prices=projectPrices(l.profile,f,a,b,markets)
  const id=[f.date,f.league,f.home,f.away].join('|')
  const home={...a,common:a.common||l.details?.[f.home]},away={...b,common:b.common||l.details?.[f.away]}
- return {a:home,b:away,rates,markets,prices,context:matchSignals(home,away,d.news?.[id],d.prices?.[id]||{})}
+ const context=matchSignals(home,away,d.news?.[id],d.prices?.[id]||{})
+ const rest=[a,b].map((t,i)=>(Date.parse(f.date)-Date.parse(context.teams[i].info?.previous?.day||t.last))/86400000)
+ const tips=d.tips?.[id]||[]
+ const standings=l.points?[l.points[f.home],l.points[f.away]]:null
+ const nearby=standings?.every(Number.isFinite)&&Math.abs(standings[0]-standings[1])<=3
+ const localNow=new Date().toLocaleString('sv-SE',{timeZone:'Europe/Rome'}).replace(' ','T')
+ const lead=(Date.parse(f.date+'T'+f.time+'Z')-Date.parse(localNow+'Z'))/60000
+ const late=lead>=0&&lead<=30&&context.teams.some(t=>!t.confirmed)
+ const pending=[f.home,f.away].some((club,i)=>(d.latest?.[f.league+'|'+club]||'')>[a,b][i].last)
+ return {a:home,b:away,rates,markets,prices,context,rest,tips,pending,late,standings,nearby}
 }
 function probabilities(rates,a,b){
  const [h,v]=rates.map(poisson)
@@ -281,19 +290,24 @@ function assess(model,m,p){
    })
    if(over&&c.recentX!=null&&c.recentX<2.1&&c.goals<2.2)reasons.push('Produzione offensiva recente contenuta')
  }
+ if(name==='Goal'&&[a,b].some(t=>{
+   const recent=t.common?.results?.slice(-3)
+   return recent?.length===3&&recent.every(g=>g[3]===0)
+ }))reasons.push('Una squadra non segna da tre partite consecutive')
+ if(model.late)reasons.push('Ultimi 30 minuti senza entrambe le distinte ufficiali')
+ if(model.pending)reasons.push('Risultati recenti ancora assenti dalle statistiche')
+ const rating=grade(model,m,p,local,form,notes)
  const blocked=reasons.length>0
- // Same evidence for the daily cards and the multi-event search.
- const support=.55*p+.25*(Number.isFinite(local)?local:p)+.20*(form??p)
- const merit=support-.7*Math.abs(gap??0)-.022*notes.length+(drop?(m.normalized ? .025 : .01):0)
  const ok=fresh&&!blocked&&gap>=.04&&p>=.52&&gap<=.12
- return {...m,p,gap,ok,blocked,reasons,notes,form,local,merit,projection:model.prices?.[name]}
+ return {...m,p,gap,ok,blocked,reasons,notes,form,local,...rating,projection:model.prices?.[name]}
 }
 function select(model,history,filter){
  const picks=Object.entries(model.markets).map(([name,p])=>assess(model,marketSignal(history,name),p))
  const pool=picks.filter(m=>filter==='Tutti'||filter===m.name)
- const ranked=pool.filter(m=>m.fresh&&!m.blocked&&m.p>=.52&&Math.abs(m.gap)<=.12).sort((a,b)=>b.merit-a.merit)
- const fallback=pool.filter(m=>!m.price&&!m.blocked).sort((a,b)=>b.merit-a.merit)
- const top=ranked[0]||fallback[0]||(filter==='Tutti'?null:pool[0])
+ const rank=m=>m.merit+Math.min(.08,m.gap)*1.25
+ const ranked=pool.filter(m=>m.fresh&&!m.blocked&&!m.mismatch&&m.vote.yes>=m.vote.no&&m.price>=1.15&&m.gap>=-.035&&m.p>=.52&&Math.abs(m.gap)<=.12).sort((a,b)=>rank(b)-rank(a))
+ const fallback=pool.filter(m=>!m.price&&!m.blocked&&m.name!==combo&&Number.isFinite(m.local)&&m.p>=.52).sort((a,b)=>b.merit-a.merit)
+ const top=ranked[0]||(!pool.some(m=>m.price)&&fallback[0])||(filter==='Tutti'?null:pool[0])
  return {picks,top}
 }
 // Reconstruct a pair of scoring rates from 1/2 and Over/Under 2.5 ratios.
@@ -324,4 +338,41 @@ function projectPrices(profile,f,a,b,markets){
    if(implied>0&&implied<.996)result[k]=Math.round(100/implied)/100
  }
  return result
+}
+
+// Compare like markets. A score forecast never becomes a vote.
+function opinions(tips,name){
+ const contra={'1':['X','2','X2'],'X':['1','2','12'],'2':['1','X','1X'],'1X':['2'],'X2':['1'],'12':['X'],'Goal':['No Goal'],'No Goal':['Goal']}
+ const other=contra[name]||[name.replace(/^(Over|Under)/,x=>x==='Over'?'Under':'Over')]
+ let yes=0,no=0
+ for(const t of tips||[]){
+   if(t.market===name)yes++
+   else if(other.includes(t.market))no++
+ }
+ return {yes,no,ratio:yes+no?yes/(yes+no):null}
+}
+function grade(model,m,p,local,form,notes){
+ const c=model.context,vote=opinions(model.tips,m.name)
+ const normal=m.fresh?m.consensus:null
+ const market=normal??(m.fresh?1/m.price:null)
+ const delta=market==null?null:p-market
+ const mismatch=Math.abs(delta??0)>.10
+ if(mismatch)notes.push('Scarto dal mercato oltre 10 punti')
+ if(vote.no)notes.push('Parere contrario di '+vote.no+' esperti')
+ const rest=model.rest||[]
+ const short=rest.some(n=>n<3)
+ if(model.nearby)notes.push('Squadre entro tre punti in campionato')
+ if(short)notes.push('Meno di tre giorni tra le gare')
+ const confirmed=c?.teams.every(t=>t.confirmed)
+ const squad=c?.teams.every(t=>t.sheet?.xi?.length===11)
+ const issue=c?.teams.some(t=>t.conflict||t.changed>=5||t.out.length>=5||t.missing)
+ const factors=[
+   [30,p],[20,Number.isFinite(local)?(local+(form??local))/2:form],
+   [15,issue ? .32 : confirmed ? .68 : squad ? .5 : null],
+   [15,market==null?null:market+Math.max(-.05,Math.min(.05,m.shift||0))],
+   [10,vote.ratio],[10,rest.length?(short ? .35 : .5):null]
+ ].filter(([,v])=>Number.isFinite(v))
+ const merit=factors.reduce((s,[w,v])=>s+w*v,0)/factors.reduce((s,[w])=>s+w,0)
+    -.4*Math.abs(delta??0)-.012*(notes.length-Number(!!model.nearby))
+ return {merit,vote,mismatch,delta}
 }

@@ -23,6 +23,9 @@ def norm(name):
     return re.sub('[^a-z0-9]','',unicodedata.normalize('NFKD',name.lower()))
 
 SYNONYMS={
+ 'Verona':['Hellas Verona'],'Vicenza':['L.R. Vicenza'],'Sudtirol':['FC Südtirol'],
+ 'Virtus Entella':['Entella'],'Sp Lisbon':['Sporting CP','Sporting Lisbon'],'Sp Braga':['Braga','SC Braga'],
+ 'Alverca':['FC Alverca'],'Estoril':['Estoril Praia'],'Famalicao':['FC Famalicao'],
  'Hull':['Hull City'],'Leeds':['Leeds United'],'Man City':['Manchester City'],
  'Tottenham':['Spurs','Tottenham Hotspur'],'Brighton':['Brighton & Hove Albion','Brighton Hove Albion'],
  'Man United':['Man Utd','Manchester United'],"Nott'm Forest":['Nottingham Forest','Forest'],
@@ -132,7 +135,7 @@ def update(data,now,fetch=get):
     today=now.date().isoformat()
     end=(now+timedelta(days=1)).date().isoformat()
     news=data['news']={k:v for k,v in data.get('news',{}).items() if today<=k[:10]<=end}
-    fixtures=json.loads(Path('data/fixtures.json').read_text())['fixtures']+data.get('extra',[])
+    fixtures=json.loads(Path('data/fixtures.json').read_text())['fixtures']+data.get('extra',[])+list(data.get('events',{}).values())
     schedule={(x['date'][:10],x['league']) for x in fixtures if today<=x['date'][:10]<=end and x.get('goals_home') is None}
     def work(pair):
         day,league=pair
@@ -173,11 +176,17 @@ def update(data,now,fetch=get):
                 if not home or not away:continue
                 old=next((v['preview'] for k,v in list(news.items()) if v.get('preview',{}).get('link')==SITE+link),None)
                 if old and now-as_time(old['checked'])<timedelta(hours=3):continue
-                parsed=parse_preview(fetch(SITE+link))
+                page=fetch(SITE+link)
+                parsed=parse_preview(page)
                 if not parsed:continue
                 kick,sides=parsed
                 if kick<=now or kick.date().isoformat()>end:continue
                 key='|'.join([kick.date().isoformat(),league,home,away])
+                from league_feed import extract_tip
+                try:
+                    pick=extract_tip(page,SITE+link,now,kick,[home,away],names)
+                    if pick:data.setdefault('experts',{}).setdefault(key,[pick])
+                except Exception as e: print('Parere',str(e)[:80])
                 news.setdefault(key,{})['preview']=dict(teams=sides,link=SITE+link,checked=now.isoformat(timespec='minutes'))
             except Exception as e:print('Anteprima',link,str(e)[:90])
     active=[p for p in schedule if p[1] in SOURCES and p[1] in data['leagues']]

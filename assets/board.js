@@ -5,37 +5,34 @@ const fmt=(d,o={day:'numeric',month:'short'})=>new Date(d.length===10?d+'T12:00Z
 const shift=(day,n)=>new Date(Date.parse(day)+86400000*n).toISOString().slice(0,10)
 const num=n=>n==null?'—':n.toFixed(2).replace('.',','),pct=n=>Math.round(n*100)+'%'
 const paths=['M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4','M3 19V9 M10 19V4 M17 19v-7','M2 17l7-7 4 4 8-9 M14 5h7v7','M6 3h12v18l-6-4-6 4z','M3 4h18v5a3 3 0 0 0 0 6v5H3v-5a3 3 0 0 0 0-6V4z M14 4v4 M14 10v4 M14 16v4']
-const tabs=['Giornata','Pronostici','Quote','Salvate','Schedine']
+const tabs=['Giornata','Pronostici','Quote','Salvate','Schedine','Esperti','Storico']
 const menu=['Tutti',combo,'1','X','2','1X','X2','12','Goal','No Goal','Over 1,5','Over 2,5','Over 3,5','Under 1,5','Under 2,5','Under 3,5','Multigol 2–4']
 const options=(items,first)=>items.map((s,i)=>'<option value="'+esc(s)+'">'+esc(i?s:first)+'</option>').join('')
-let day=today(),stamp=day,view=location.hash==='#schedine'?4:0,all=[],data,notes=[],rows=[],active,market,calendar
+let day=today(),stamp=day,view=({'#schedine':4,'#esperti':5,'#storico':6})[location.hash]||0,all=[],data,notes=[],rows=[],active,market,calendar
 let book={}
 try{book=JSON.parse(localStorage.fpBook||'{}')}catch{}
 function syncTab(){
- history.replaceState(null,'',location.pathname+location.search+(view===4?'#schedine':''))
+ history.replaceState(null,'',location.pathname+location.search+({4:'#schedine',5:'#esperti',6:'#storico'}[view]||''))
 }
 function save(){
  try{localStorage.fpBook=JSON.stringify(book)}catch{alert('Memoria locale non disponibile. Modifiche valide solo in questa sessione.')}
 }
-const key=f=>[f.date,f.league,f.home,f.away].join('|')
+
 const historyOf=f=>data?.prices?.[key(f)]||{}
 const timeNow=()=>new Date().toLocaleTimeString('it-IT',{...rome,hour:'2-digit',minute:'2-digit'})
-const openGame=f=>!f.done&&(f.date>today()||f.date===today()&&f.time&&f.time>timeNow())
+const openGame=f=>!f.closed&&!f.done&&(f.date>today()||f.date===today()&&f.time&&f.time>timeNow())
 const name=f=>esc(f.home)+' – '+esc(f.away)
-function normalize(f){
- let time=f.kickoff_time?.slice(0,5)
- if(time&&['Premier League','Primeira Liga'].includes(f.league))time=String((+time.slice(0,2)+1)%24).padStart(2,'0')+time.slice(2)
- return {date:f.date.slice(0,10),time,league:f.league,home:aliases[f.home]||f.home,away:aliases[f.away]||f.away,done:f.goals_home!=null,score:f.goals_home+' – '+f.goals_away}
-}
 async function load(){
  $('refresh').disabled=true
  try{
  const get=async p=>{const r=await fetch('data/'+p+'.json',{cache:'no-store'});if(!r.ok)throw Error(p);return r.json()}
- const [c,d,i,m]=await Promise.all([get('fixtures'),get('scout').catch(()=>null),get('italy-fixtures').catch(()=>null),get('manual-analysis').catch(()=>null)])
+ const [c,d,i,m,e]=await Promise.all([get('fixtures'),get('scout').catch(()=>null),get('italy-fixtures').catch(()=>null),get('manual-analysis').catch(()=>null),get('editorial').catch(()=>({}))])
  calendar=c;data=d;notes=m?.matches||[]
- const map=new Map()
- for(const f of [...(i?.fixtures||[]).map(normalize),...c.fixtures.map(normalize),...(d?.extra||[])])map.set(key(f),f)
- all=[...map.values()].sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')))
+ editorial=e
+ all=schedule(c,i,d,e)
+ prepareData(data,e,all)
+ tips=data?.tips||combineTips(null,e)
+ records=ledger(all,{...e.archive,...data?.archive},tips)
  const l=$('league').value
  $('league').innerHTML=options(['Tutti',...[...new Set(all.map(f=>f.league))].sort()],'Campionati')
  $('league').value=l||'Tutti'
@@ -47,10 +44,11 @@ function describe(m){
  if(!m)return 'Dati insufficienti'
  if(m.blocked)return 'Solo analisi · '+esc(m.reasons[0])
  if(m.price&&!m.fresh)return 'Dato scaduto'
+ if(m.mismatch)return 'Scarto dal mercato oltre 10 punti'
  if(m.drop)return trendLabel(m)
  if(m.ok)return 'Scarto favorevole · da verificare'
  if(m.warning)return 'Quota in salita · cautela'
- if(m.price)return m.source==='Football-Data'?'Media bookmaker':'Confronto Betscanner'
+ if(m.price)return m.source==='Football-Data'?'Media bookmaker':'Confronto '+m.source
  return m.projection?'Prezzo stimato dallo storico':'Solo statistica · quota assente'
 }
 function shield(s){
@@ -61,20 +59,27 @@ function movement(m){
  return m.price?(m.source==='Football-Data'?'Media ':'Confronto ')+(m.shift==null?'':legPrice(m.first)+' → ')+legPrice(m.price):m.projection?'Stima '+num(m.projection):'Quota equa '+num(1/m.p)
 }
 function render(){
- $('nav').innerHTML=[0,1,4,2,3].map(i=>'<button data-tab="'+i+'" class="'+(view===i?'active':'')+'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+paths[i]+'"/></svg> '+tabs[i]+'</button>').join('')
+ $('nav').innerHTML=[0,1,4,2,3].map(i=>'<button data-tab="'+i+'" class="'+((view===i||i===1&&view>=5)?'active':'')+'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+paths[i]+'"/></svg> '+tabs[i]+'</button>').join('')
  $('title').textContent=tabs[view];$('date').value=day
  $('month').textContent=fmt(day,{month:'long',year:'numeric'})
  $('days').innerHTML=Array.from({length:7},(_,i)=>{
  const d=shift(day,i-3)
  return '<button data-day="'+d+'" class="'+(day===d?'active':'')+'">'+(d===today()?'Oggi':fmt(d,{weekday:'short'}))+'<strong>'+d.slice(-2)+'</strong></button>'
  }).join('')
- const league=$('league').value,filter=$('market').value
+ $('days').hidden=view===6
+ $('date').hidden=view===6
+ $('month').textContent=view===6?'Rendimento':$('month').textContent
+ document.querySelector('.filters').hidden=view===6
+ $('market').hidden=view===5
+ if(view===6){$('content').innerHTML=reviewMenu()+historyView();return}
+ const league=$('league').value,filter=view===5?'Tutti':$('market').value
  const matches=all.filter(f=>f.date===day&&(league==='Tutti'||f.league===league))
  rows=matches.map(f=>{
  const model=data&&openGame(f)&&estimate(f,data)
  return {...f,model,...(model?select(model,historyOf(f),filter):{})}
- }).filter(f=>view===3?book[key(f)]?.star:view===1?f.top:view===2?f.model||Object.keys(historyOf(f)).length:true)
- const rank=f=>!f.top||f.top.blocked||f.top.price&&!f.top.fresh?-1:f.top.merit
+ }).filter(f=>view===3?book[key(f)]?.star:view===1?f.model:view===2?f.model||Object.keys(historyOf(f)).length:true)
+ if(view===5){$('content').innerHTML=reviewMenu()+expertView();return}
+ const rank=f=>!f.top||f.top.mismatch||f.top.blocked||f.top.price&&!f.top.fresh?-1:f.top.merit
  if(view===1)rows.sort((a,b)=>rank(b)-rank(a))
  const best=rows.filter(f=>rank(f)>0).sort((a,b)=>rank(b)-rank(a))[0]
  let html=!data?'<p class="warn">Statistiche non disponibili.</p>':''
@@ -82,12 +87,12 @@ function render(){
  const m=best.top
  html+='<section class="hero"><svg viewBox="0 0 400 300" fill="none" stroke="#76efcd" stroke-width="3"><rect x="10" y="10" width="380" height="280"/><path d="M200 10v280M10 60h75v180H10M390 60h-75v180h75M10 106h30v88H10M390 106h-30v88h30"/><circle cx="200" cy="150" r="52"/><circle cx="200" cy="150" r="4"/></svg><div class="tag">'+(m.price?'In evidenza':'Studio statistico')+' · '+esc(best.league)+' · '+(best.time||'ora da definire')+'</div><h2>'+name(best)+'</h2><h3>'+m.name+' &nbsp; <em>'+pct(m.p)+'</em></h3><p>'+describe(m)+' · '+movement(m)+'<br>Gol stimati '+best.model.rates.map(num).join(' – ')+' · '+best.model.a.n+' e '+best.model.b.n+' gare analizzate</p><button class="cta" data-open="'+rows.indexOf(best)+'">Leggi l’analisi →</button></section>'
  }
- if(view===2)html+='<p>Football-Data pubblica le medie dei bookmaker coperti. Betscanner offre un confronto aggiuntivo. Le stime storiche sono separate. Tocca una partita per consultare lo storico.</p>'
+ if(view===2)html+='<p>Football-Data pubblica le medie dei bookmaker coperti. Betscanner e 1x2.expert offrono confronti aggiuntivi. Le stime storiche sono separate. Tocca una partita per consultare lo storico.</p>'
  html+='<div class="row"><h2>'+(view===3?'Salvate del giorno':view===1?'Analisi ordinate':'Partite')+' · '+rows.length+'</h2><small>'+fmt(day)+'</small></div><div class="grid">'
  html+=rows.map((f,i)=>{
  const m=f.top,star=book[key(f)]?.star
  return '<article><div class="row"><small>'+esc(f.league)+' · '+(f.done?f.score:f.time||'Ora da definire')+'</small><button aria-label="Salva partita" aria-pressed="'+!!star+'" class="plain" data-star="'+i+'">'+(star?'★':'☆')+'</button></div><div>'+[f.home,f.away].map(t=>'<div class="teams">'+shield(t)+esc(t)+'</div>').join('')+'</div>'+
- (view===2?marketBoard(f,i,filter):m?'<div class="pick"><div class="row"><b>'+m.name+'</b><b class="accent">'+pct(m.p)+'</b></div><div class="bar"><i style="width:'+pct(m.p)+'"></i></div><small>'+movement(m)+'<br>'+describe(m)+'<br>'+lineupStatus(f.model.context)+'</small></div>':'<p>'+(!openGame(f)?'Prepartita chiuso o orario assente':!f.model?'Statistiche insufficienti o datate':'Nessuna selezione con questi dati')+'</p>')+
+ (view===2?marketBoard(f,i,filter):m?'<div class="pick"><div class="row"><b>'+m.name+'</b><b class="accent">'+pct(m.p)+'</b></div><div class="bar"><i style="width:'+pct(m.p)+'"></i></div><small>'+movement(m)+'<br>'+describe(m)+'<br>'+lineupStatus(f.model.context)+'</small></div>':'<p>'+(f.closed?'Gara non aperta':!openGame(f)?(f.done?'Risultato finale':'Prepartita chiuso o orario assente'):!f.model?'Statistiche insufficienti o datate':f.model.late?'In attesa delle distinte ufficiali':f.model.pending?'Statistiche in aggiornamento':f.picks.some(m=>m.price)&&!f.picks.some(m=>m.fresh)?'Quote scadute · solo analisi':'Nessuna selezione con questi dati')+'</p>')+
  (f.model?'<button data-open="'+i+'">'+(view===2?'Storico quote':'Analisi e quote')+' ↗</button>':'')+'</article>'
  }).join('')+'</div>'
  if(!rows.length){
@@ -98,7 +103,7 @@ function render(){
  html+='<details class="panel"><summary>Studio in archivio · '+name(n)+'</summary><b>'+esc(n.pick)+'</b><p>'+esc(n.conclusion)+'</p>'+[...(n.analysis||[]),n.team_news].filter(Boolean).map(s=>'<p>'+esc(s)+'</p>').join('')+(n.sources||[]).filter(s=>/^https:/.test(s.url)).map(s=>'<p><a href="'+esc(s.url)+'">'+esc(s.name)+'</a></p>').join('')+'</details>'
  }
  if(view===0&&rows.some(f=>f.model))html='<button data-tab="4" class="shortcut row wide"><span>Schedine consigliate</span><b>2 · 3 · 10 · 20 →</b></button>'+html
- $('content').innerHTML=view===4?ticketView():html
+ $('content').innerHTML=(view===3?'':reviewMenu()+diagnostics())+(view===4?ticketView():html)
  $('source').innerHTML='Calendario <a href="https://github.com/openfootball/football.json">OpenFootball</a> · '+fmt(calendar.generated_at)+' · Statistiche <a href="https://www.football-data.co.uk/">Football-Data</a>. Copertura parziale, soprattutto in Serie B. Nessun aggiornamento live.'
 }
 function detail(f,k){
@@ -113,16 +118,16 @@ function detail(f,k){
  const prior=m.name===combo?'<p>La combinazione è riuscita in '+a.combo+' su '+a.halves+' gare del '+esc(f.home)+' e in '+b.combo+' su '+b.halves+' del '+esc(f.away)+'. Anche con molti gol totali basta un tempo a secco per perdere.</p>':'<p>Probabilità di almeno un gol per squadra secondo il modello · '+esc(f.home)+' '+pct(1-Math.exp(-rates[0]))+' · '+esc(f.away)+' '+pct(1-Math.exp(-rates[1]))+'.</p>'
  const odds='<section id="odds" class="panel"><div class="tag">'+esc(m.source||'Modello statistico')+'</div><h2>'+m.name+' · '+pct(m.p)+'</h2><p>Quota equa '+num(1/m.p)+' · '+describe(m)+'</p>'+
  (m.projection?'<p>Quota stimata <b class="accent">'+num(m.projection)+'</b> · storico di mercato e statistiche</p>':'')+
- movementPanel(m)+'</section>'
+ movementPanel(m)+(m.series.at(-1)?.source==='1x2.expert'?'<p><a rel="noopener" target="_blank" href="'+esc(m.series.at(-1).link)+'">1x2.expert ↗</a> · media editoriale di 2–4 quote pubblicate.</p>':'')+'</section>'
  $('match').textContent=f.home+' – '+f.away
  $('detail').innerHTML='<p>'+esc(f.league)+' · '+fmt(f.date)+' · '+(f.time||'Orario da definire')+'</p>'+
  '<div class="row"><h3>'+m.name+'</h3><b class="accent">'+pct(m.p)+'</b></div><div class="bar"><i style="width:'+pct(m.p)+'"></i></div>'+
  '<p>La proiezione è di '+num(rates[0]+rates[1])+' gol complessivi. '+(Math.abs(rates[0]-rates[1])<.2?'Le due squadre sono vicine per produzione stimata.':esc(stronger)+' ha il vantaggio offensivo stimato.')+' '+esc(f.home)+' segna '+num(a.vg)+' gol in casa e ne subisce '+num(a.va)+'. '+esc(f.away)+' fuori casa segna '+num(b.vg)+' e ne subisce '+num(b.va)+'.</p>'+
- prior+'<p class="warn">Esito contrario stimato al '+pct(1-m.p)+'.</p>'+evidence(f,m)+odds+teamSheets(f)+comparisons(f)+
+ prior+(f.model.standings?.every(Number.isFinite)?line('Punti sul campo',...f.model.standings)+'<p>'+(f.model.nearby?'Le due squadre sono separate da tre punti o meno. ':'')+'Solo gare di campionato disponibili, senza penalizzazioni. Le motivazioni non sono quantificate.</p>':'')+'<p>Giorni dall’ultima gara nota · '+f.model.rest.join(' / ')+'</p>'+'<p class="warn">Esito contrario stimato al '+pct(1-m.p)+'.</p>'+evidence(f,m)+odds+'<section class="panel"><h3>Parere degli esperti'+voteText(m.vote)+'</h3>'+expertCard(f,m)+'</section>'+teamSheets(f)+comparisons(f)+
  '<h3>Confronto squadre</h3>'+line('Gol stimati',...rates.map(num))+line('Ultime 5 →',form(a),form(b))+line('Gare stagionali',a.n,b.n)+line('Ultima gara',fmt(a.last),fmt(b.last))+line('Gol fatti / gara',num(a.scored),num(b.scored))+line('Subiti / gara',num(a.against),num(b.against))+line('xG medi',num(a.xg),num(b.xg))+line('Gare casa / fuori',a.venue,b.venue)+
  '<section class="panel"><div class="tag">Multigol per tempo</div><h3>'+combo+' · '+(markets[combo]?pct(markets[combo]):'Dati insufficienti')+'</h3><p>Da 1 a 4 gol totali in ciascun tempo, anche della stessa squadra. Frequenza nelle gare con parziali disponibili.</p>'+line('Gare riuscite',a.combo+'/'+a.halves,b.combo+'/'+b.halves)+'<details><summary>Verifica su 775 gare</summary><p>Otto campionati, agosto–dicembre 2026, dati al 28 dicembre. Solo risultati precedenti al giorno di ogni gara. Stima media 55,6%, frequenza effettiva 56,1% (435/775). Errore quadratico medio 0,247 contro 0,250 assegnando sempre il 50%. Differenza modesta. Prova retrospettiva senza quote, non misura il rendimento economico.</p></details></section>'+
  '<h3>Tutti i mercati</h3><p>Tocca un mercato per confrontare le sue quote.</p>'+picks.map((p,i)=>'<button data-pick="'+i+'" class="row market '+(p.name===k?'active':'')+'"><span>'+p.name+'</span><small>'+(p.price?(p.source==='Football-Data'?'Media ':'Confronto ')+legPrice(p.price):p.projection?'Stima '+num(p.projection):'Equa '+num(1/p.p))+'</small><b class="accent">'+pct(p.p)+'</b></button>').join('')+
- '<details class="panel"><summary>Metodo e limiti</summary><p>La quota equa è il reciproco della probabilità statistica. Per simulare il prezzo di mercato uso l’80% di un modello delle quote medie storiche di chiusura e il 20% della probabilità statistica. Applico il margine mediano del campionato. Per gli altri mercati uso come riferimento il margine 1X2 per le doppie chance e quello dei totali 2,5 per i mercati sui gol.</p><p>Scarto percentuale assoluto medio sulle medie di chiusura di 263 partite di dicembre 2026, fino al 28 dicembre, con dati dei giorni precedenti · 10,5% contro 20,5% delle quote eque. Solo 1X2 e totali 2,5. Il confronto non valida i prezzi dei singoli operatori né le vincite.</p><p>Per attacco e difesa combiniamo gol (60%) e xG (40%, sostituiti dai gol se mancanti). Stagione 40%, ultime cinque 30%, casa o trasferta 30%. La media tra attacco e difesa avversaria è corretta verso la media del campionato con cinque gare equivalenti e tiene conto del fattore campo.</p><p>Distribuzioni di Poisson indipendenti. Per i tempi dividiamo i gol attesi secondo i parziali osservati, con una base di 9 gol nel primo tempo su 20. Espulsioni, cambi tattici e dipendenza tra tempi possono alterare la stima.</p><p>Con almeno sei gare per squadra e due nella sede pertinente mostriamo le stime. La percentuale è la stima statistica di base. La graduatoria considera anche le frequenze nelle ultime cinque e in casa o fuori, i cambi in difesa, le assenze e i movimenti dello stesso mercato. Un calo di prezzo di almeno il 2% con crescita implicita di almeno un punto e ultima quota non in rialzo riceve un piccolo peso aggiuntivo. Se tutti gli esiti sono rilevati insieme rimuoviamo il margine normalizzando le probabilità implicite. L’Under 2,5 resta consultabile solo per analisi. Soglie sperimentali, senza convalida storica sulle quote. Una quota in movimento non dimostra un vantaggio.</p></details>'
+ '<details class="panel"><summary>Metodo e limiti</summary><p>La quota equa è il reciproco della probabilità statistica. Per simulare il prezzo di mercato uso l’80% di un modello delle quote medie storiche di chiusura e il 20% della probabilità statistica. Applico il margine mediano del campionato. Per gli altri mercati uso come riferimento il margine 1X2 per le doppie chance e quello dei totali 2,5 per i mercati sui gol.</p><p>Scarto percentuale assoluto medio sulle medie di chiusura di 263 partite di dicembre 2026, fino al 28 dicembre, con dati dei giorni precedenti · 10,5% contro 20,5% delle quote eque. Solo 1X2 e totali 2,5. Il confronto non valida i prezzi dei singoli operatori né le vincite.</p><p>Per attacco e difesa combiniamo gol (60%) e xG (40%, sostituiti dai gol se mancanti). Stagione 40%, ultime cinque 30%, casa o trasferta 30%. La media tra attacco e difesa avversaria è corretta verso la media del campionato con cinque gare equivalenti e tiene conto del fattore campo.</p><p>Distribuzioni di Poisson indipendenti. Per i tempi dividiamo i gol attesi secondo i parziali osservati, con una base di 9 gol nel primo tempo su 20. Espulsioni, cambi tattici e dipendenza tra tempi possono alterare la stima.</p><p>Con almeno sei gare per squadra e due nella sede pertinente mostriamo le stime. La percentuale è la stima statistica di base. Le selezioni automatiche favoriscono le quote da 1,15 con uno scarto contenuto rispetto alla probabilità implicita. La graduatoria considera anche le frequenze nelle ultime cinque e in casa o fuori, i cambi in difesa, le assenze e i movimenti dello stesso mercato. Pesi sperimentali per la graduatoria · modello 30%, frequenze recenti e casa o trasferta 20%, formazioni 15%, mercato e movimento 15%, pareri confrontabili 10%, giorni di riposo 10%. Le informazioni mancanti non ricevono peso. Scarti e criticità riducono il punteggio. Il calo di almeno il 2% con crescita implicita di un punto e ultima quota non in rialzo è segnalato come ribasso. Se tutti gli esiti sono rilevati insieme rimuoviamo il margine normalizzando le probabilità implicite. L’Under 2,5 resta consultabile solo per analisi. Soglie sperimentali, senza convalida storica sulle quote. Una quota in movimento non dimostra un vantaggio.</p></details>'
  if(!$('sheet').open)$('sheet').showModal()
 
 }
@@ -135,6 +140,7 @@ $('refresh').onclick=load
 document.addEventListener('click',e=>{
  const d=e.target.closest('button')?.dataset
  if(!d)return
+ if(d.hist){historyType=d.hist;render();return}
  ticketClick(d)
  if(d.day){discarded.clear();day=d.day;render()}
  if(d.tab!=null){view=+d.tab;syncTab();render();scrollTo(0,0)}
@@ -149,16 +155,17 @@ document.addEventListener('click',e=>{
  if(d.open!=null){
  const f=rows[d.open]
  const saved=Object.keys(historyOf(f)).find(k=>f.model.markets[k])
- detail(f,f.picks[d.market]?.name||(view===2&&$('market').value==='Tutti'&&saved)||f.top?.name||f.picks[0].name)
+ const compared=tips[key(f)]?.find(t=>f.model.markets[t.market])?.market
+ detail(f,f.picks[d.market]?.name||(view===5&&compared)||(view===2&&$('market').value==='Tutti'&&saved)||f.top?.name||f.picks[0].name)
  $('sheet').scrollTop=0
  }
  if(d.pick!=null){detail(active,active.picks[d.pick].name);$('sheet').scrollTop=0}
 })
 setInterval(()=>{
- if(!document.hidden&&!$('sheet').open&&!$('refresh').disabled&&day===today())load()
-},600000)
+ if(!document.hidden&&!$('sheet').open&&!$('refresh').disabled&&(day===today()||view===6))load()
+},180000)
 setInterval(()=>{
  if(today()!==stamp){discarded.clear();if(day===stamp)day=today();stamp=today();$('sheet').close();load()}
- else if(calendar){if($('sheet').open&&!openGame(active))$('sheet').close();if(!$('sheet').open)render()}
+ else if(calendar&&view!==6){if($('sheet').open&&!openGame(active))$('sheet').close();if(!$('sheet').open)render()}
 },30000)
 load()

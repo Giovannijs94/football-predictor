@@ -15,45 +15,57 @@ function buildSlips(games,filter,onlyAvg,skip){
    for(const [j,m] of f.picks.entries()){
      if((filter!=='Tutti'&&filter!==m.name)||skip.has(legId(f,m)))continue
      const {a,b}=f.model
-     if(!m.fresh||m.blocked||m.p<.50||Math.min(a.n,b.n)<8||Math.min(a.venue,b.venue)<4)continue
+     if(!m.fresh||m.blocked||m.mismatch||m.vote?.no>m.vote?.yes||m.p<.50||Math.min(a.n,b.n)<8||Math.min(a.venue,b.venue)<4)continue
      if(onlyAvg&&m.source!=='Football-Data')continue
      const q=m.price
+     if(m.gap<-.035)continue
      if(!(q>=1.15&&q<=2.15)||Math.abs(m.p-1/q)>.12)continue
      const hitsA=a.counts?.[m.name],hitsB=b.counts?.[m.name]
      if(!Number.isFinite(hitsA+hitsB))continue
      const frequency=(hitsA+hitsB)/(a.venue+b.venue)
      if(frequency<.45||Math.min(hitsA/a.venue,hitsB/b.venue)<.25)continue
-     const support=.55*m.p+.25*frequency+.20*(m.form??m.p)
-     const score=Math.log(support)+(m.drop?(m.normalized ? .025 : .01):0)-.022*m.notes.length-.7*Math.abs(m.p-1/q)-.03*Math.max(0,12-Math.min(a.n,b.n))
+     const score=Math.log(Math.max(.01,m.merit))-.03*Math.max(0,12-Math.min(a.n,b.n))
      legs.push({i,j,q,score,avg:m.source==='Football-Data',p:m.p})
    }
    if(legs.length)groups.push(legs)
  })
  const start={legs:[],total:1,score:0}
- let states=new Map([[0,start]])
+
  const ceiling=groups.map(g=>Math.max(...g.map(x=>x.q))).sort((a,b)=>b-a).slice(0,6).reduce((a,b)=>a*b,1)
- const best={}
+ const best={},usage=new Map()
+ // Choose low targets first. Keep each game out of the next slip, then
+ // permit at most a second appearance across the remaining targets.
+ for(const target of targets){
+ let states=new Map([[0,start]])
+ const limit=Object.keys(best).length<2?1:2
  for(const group of groups){
+   const used=usage.get(group[0].i)||0
+   if(used>=limit)continue
    const next=new Map(states)
    for(const state of states.values()){
      if(state.legs.length>=6)continue
      for(const leg of group){
        const total=state.total*leg.q
-       if(total>21.000001)continue
-       const score=state.score+leg.score,n=state.legs.length+1
+       if(total>target*1.05000001)continue
+       const score=state.score+leg.score-.22*used,n=state.legs.length+1
        const bucket=n*1000+Math.round(Math.log(total)*175)
        const keep=!(next.get(bucket)?.score>=score)
-       const target=n>=2&&targets.find(t=>Math.abs(total/t-1)<=.05000001)
-       if(!keep&&!target)continue
+       const hit=n>=2&&Math.abs(total/target-1)<=.05000001&&Object.values(best).every(previous=>{
+         const common=previous.legs.filter(x=>x.i===leg.i||state.legs.some(y=>y.i===x.i)).length
+         return common<=Math.min(n,previous.legs.length)/2
+       })
+       if(!keep&&!hit)continue
        const slip={legs:state.legs.concat(leg),total,score}
        if(keep)next.set(bucket,slip)
-       if(target){
+       if(hit){
          const rank=score-1.5*Math.abs(Math.log(total/target))
          if(!best[target]||rank>best[target].rank)best[target]={...slip,rank}
        }
      }
    }
    states=next
+ }
+ for(const l of best[target]?.legs||[])usage.set(l.i,(usage.get(l.i)||0)+1)
  }
  return {best,ceiling,count:groups.length}
 }
@@ -74,7 +86,7 @@ function ticketView(){
  html+='<div class="switches"><button data-mode="auto" aria-pressed="'+!averageOnly+'">Tutte le fonti</button><button data-mode="manual" aria-pressed="'+averageOnly+'">Solo medie</button></div>'
  if(!slip){
    const next=all.find(f=>f.date>day&&f.time&&($('league').value==='Tutti'||f.league===$('league').value)&&openGame(f))
-   html+='<section class="panel"><h2>Quota '+selectedTarget+' non disponibile</h2><p>'+(averageOnly?'Servono almeno due partite con medie Football-Data aggiornate. ':'')+''+(count<2?'Restano meno di due gare idonee.':ceiling<selectedTarget*.95?'Anche combinando le quote più alte ammesse si arriva solo a '+num(ceiling)+'.':'Nessuna combinazione entro il 5% con questi filtri.')+'</p><div class="row">'+(averageOnly?'<button data-tab="2">Vedi quote</button>':'<button data-clear="1">Tutti i mercati e campionati</button>')+(next?'<button data-day="'+next.date+'">'+fmt(next.date)+' →</button>':'')+'</div></section>'
+   html+='<section class="panel"><h2>Quota '+selectedTarget+' non disponibile</h2><p>'+(averageOnly?'Servono almeno due partite con medie Football-Data aggiornate. ':'')+''+(count<2?'Restano meno di due gare idonee.':ceiling<selectedTarget*.95?'Anche combinando le quote più alte ammesse si arriva solo a '+num(ceiling)+'.':'Nessuna combinazione entro il 5% con questi filtri e i limiti di ripetizione.')+'</p><div class="row">'+(averageOnly?'<button data-tab="2">Vedi quote</button>':'<button data-clear="1">Tutti i mercati e campionati</button>')+(next?'<button data-day="'+next.date+'">'+fmt(next.date)+' →</button>':'')+'</div></section>'
  }else{
    const averages=slip.legs.filter(l=>l.avg).length
    const source=averages===slip.legs.length?'Prodotto medie':averages?'Fonti miste':'Confronto indicativo'
@@ -86,13 +98,13 @@ function ticketView(){
    html+=slip.legs.map(l=>{
      const f=rows[l.i],m=f.picks[l.j]
      const qtime=new Date(m.series.at(-1).time).toLocaleTimeString('it-IT',{...rome,hour:'2-digit',minute:'2-digit'})
-     return '<div class="leg"><button class="legmain" data-leg="'+l.i+'" data-index="'+l.j+'"><span><small>'+esc(f.league)+' · '+esc(f.time)+'</small><strong>'+name(f)+'</strong><b>'+m.name+' · '+pct(m.p)+'</b><small class="reason">'+rationale(f,m)+'</small></span><span class="amount"><strong>'+legPrice(l.q)+'</strong><small>'+((l.avg?'Media':'Betscanner')+'<br>'+qtime)+'</small></span></button><button class="omit" data-omit="'+l.i+'" data-index="'+l.j+'" aria-label="Escludi '+esc(m.name)+' per '+name(f)+'">×</button></div>'
+     return '<div class="leg"><button class="legmain" data-leg="'+l.i+'" data-index="'+l.j+'"><span><small>'+esc(f.league)+' · '+esc(f.time)+'</small><strong>'+name(f)+'</strong><b>'+m.name+' · '+pct(m.p)+'</b><small class="reason">'+rationale(f,m)+voteText(m.vote)+'</small></span><span class="amount"><strong>'+legPrice(l.q)+'</strong><small>'+((l.avg?'Media':esc(m.source))+'<br>'+qtime)+'</small></span></button><button class="omit" data-omit="'+l.i+'" data-index="'+l.j+'" aria-label="Escludi '+esc(m.name)+' per '+name(f)+'">×</button></div>'
    }).join('')
    html+='<div class="summary"><div class="row"><b>Probabilità del modello</b><b class="warn">'+num(product*100)+'%</b></div><div class="row"><small>Probabilità implicita nel totale</small><small>'+num(100/slip.total)+'%</small></div>'+alert+'<p>Il modello assume eventi indipendenti. Il prodotto dei prezzi può differire dalla multipla offerta da un singolo operatore. Basta un esito errato per perdere la multipla.</p><small>'+slip.legs.map(l=>legPrice(l.q)).join(' × ')+' = '+num(slip.total)+'</small></div></section>'
    html+='<p>Tocca una partita per analisi e quote. Con × escludi quell’esito da tutte le proposte del giorno.</p>'
  }
  if(discarded.size)html+='<button data-restore="1" class="wide">Ripristina esiti esclusi ('+discarded.size+')</button>'
- html+='<details class="panel"><summary>Controlli sugli Under</summary>'+rows.filter(f=>f.model).map(f=>'<h3>'+name(f)+'</h3>'+f.picks.filter(m=>m.name.startsWith('Under')).map(m=>'<p>'+m.name+' · '+esc(m.reasons.join('. ')||'Nessun veto specifico. Si applicano i criteri generali.')+'</p>').join('')).join('')+'</details><details class="panel"><summary>Criteri di selezione</summary><p>Solo gare future con almeno 8 partite per squadra e 4 in casa o fuori. Richiedo una probabilità del modello di almeno il 50%, frequenza combinata del 45% e almeno il 25% per ciascuna squadra nella sede pertinente.</p><p>Quote da 1,15 a 2,15 consultate nelle ultime 12 ore. Escludo scarti oltre 12 punti fra modello e probabilità implicita e cali di quest’ultima oltre 2,5 punti. Considero andamento delle quote, probabili formazioni, indisponibili e cambi difensivi se disponibili. L’Under 2,5 resta in osservazione. Scelgo da 2 a 6 eventi diversi entro il 5% del totale. Sono criteri sperimentali.</p><p>Solo medie usa Football-Data. Tutte le fonti include anche i valori di confronto Betscanner quando mancano le medie. Le proiezioni storiche restano fuori dalle schedine.</p></details>'
+ html+='<details class="panel"><summary>Controlli sugli Under</summary>'+rows.filter(f=>f.model).map(f=>'<h3>'+name(f)+'</h3>'+f.picks.filter(m=>m.name.startsWith('Under')).map(m=>'<p>'+m.name+' · '+esc(m.reasons.join('. ')||'Nessun veto specifico. Si applicano i criteri generali.')+'</p>').join('')).join('')+'</details><details class="panel"><summary>Criteri di selezione</summary><p>Solo gare future con almeno 8 partite per squadra e 4 in casa o fuori. Richiedo una probabilità del modello di almeno il 50%, frequenza combinata del 45% e almeno il 25% per ciascuna squadra nella sede pertinente.</p><p>Quote da 1,15 a 2,15 consultate nelle ultime 12 ore. La stima può essere al massimo 3,5 punti sotto la probabilità implicita lorda. Negli ultimi 30 minuti servono entrambe le distinte. Le prime due schedine disponibili non condividono gare. Ogni gara compare al massimo due volte. Escludo pareri contrari prevalenti sul mercato scelto, scarti dal mercato oltre 10 punti, scarti oltre 12 punti fra modello e probabilità implicita e cali di quest’ultima oltre 2,5 punti. Considero andamento delle quote, probabili formazioni, indisponibili e cambi difensivi se disponibili. L’Under 2,5 resta in osservazione. Scelgo da 2 a 6 eventi diversi entro il 5% del totale. Sono criteri sperimentali.</p><p>Solo medie usa Football-Data. Tutte le fonti include anche Betscanner e le medie editoriali di 1x2.expert quando mancano le medie. Le proiezioni storiche restano fuori dalle schedine.</p></details>'
  return '<div class="ticketWrap">'+html+'</div>'
 }
 function ticketClick(d){

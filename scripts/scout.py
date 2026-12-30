@@ -1,5 +1,5 @@
 """Generate pre-match summaries only. Only aggregate statistics are published."""
-import csv, io, json, os, math
+import csv, io, json, os, math, subprocess
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -107,7 +107,13 @@ def summary(rows):
         if home and away:
             details[team]=home.pop('common')
             away.pop('common')
-    return dict(base=base,teams=teams,details=details,through=date(rows[-1]),profile=market_profile(rows))
+    # Points on the field only, without administrative deductions or tie-breaks.
+    points=dict.fromkeys(teams,0)
+    for r in rows:
+        h,a=int(r['FTHG']),int(r['FTAG'])
+        points[r['HomeTeam']]+=3 if h>a else int(h==a)
+        points[r['AwayTeam']]+=3 if a>h else int(h==a)
+    return dict(base=base,teams=teams,points=points,details=details,through=date(rows[-1]),profile=market_profile(rows))
 out=Path('data/scout.json')
 data=json.loads(out.read_text()) if out.exists() else {'leagues':{},'extra':[]}
 import re
@@ -158,6 +164,10 @@ for code,league in ([] if quick else codes.items()):
         if s['through']>=data['leagues'].get(league,{}).get('through',''):
             data['leagues'][league]=s
             success+=1
+            for r in rows:
+                home,away=r['HomeTeam'],r['AwayTeam']
+                ident='|'.join([league,home,away])
+                data.setdefault('events',{})[ident]=dict(league=league,date=date(r),home=home,away=away,goals=[int(r['FTHG']),int(r['FTAG'])])
     except Exception as e: print(league,e)
 if not success and not quick and not data['leagues']:raise RuntimeError('No data available')
 try:
@@ -178,11 +188,19 @@ try:
                     if len(values)>=2:price=round(mean(values),2)
                 record(dt.date().isoformat(),codes[r['Div']],r['HomeTeam'],r['AwayTeam'],market,price,'Football-Data')
             extra.append(dict(date=dt.date().isoformat(),time=dt.strftime('%H:%M'),league=codes[r['Div']],home=r['HomeTeam'],away=r['AwayTeam']))
-    data['extra']=extra or [g for g in data.get('extra',[]) if g['date']>=today]
+    if extra:data['extra']=extra
+    for f in extra:
+        ident='|'.join([f['league'],f['home'],f['away']])
+        if 'goals' not in data.setdefault('events',{}).get(ident,{}) and not data['events'].get(ident,{}).get('closed'):
+            data['events'][ident]=f
 except Exception as e:print(e)
 try:comparison()
 except Exception as e:print(e)
 if not os.getenv('LOCAL_CSV'):
+    try:
+        from league_feed import collect
+        collect(data,now,quick)
+    except Exception as e: print('Calendario',str(e)[:120])
     try:
         from team_news import update
         update(data,now)
@@ -191,4 +209,10 @@ def compact(v):
     if isinstance(v,dict):return {k:compact(x) for k,x in v.items()}
     if isinstance(v,list):return list(map(compact,v))
     return round(v,4) if isinstance(v,float) else v
+data['checked']=now.isoformat(timespec='minutes')
+data['extra']=[g for g in data['extra'] if g['date']>=today]
+# The same JavaScript runs on the site and freezes the first daily publication.
+snapshot=subprocess.run(['node','scripts/record.cjs'],input=json.dumps(compact(data)),text=True,capture_output=True,timeout=45)
+if snapshot.returncode:raise RuntimeError(snapshot.stderr[:1200])
+data['archive']=json.loads(snapshot.stdout)
 out.write_text(json.dumps(compact(data),separators=(',',':'))+'\n')
