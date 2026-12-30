@@ -9,11 +9,26 @@ def collect(data,now,quick,fetch=get):
     def work(league):
         names=club_map(data['leagues'][league]['teams'])
         code=SOURCES[league][0]
-        start=(now-timedelta(days=2 if quick else 7)).strftime('%Y%m%d')
-        stop=(now+timedelta(days=2 if quick else 28)).strftime('%Y%m%d')
-        url=ESPN+code+'/scoreboard?limit=200&dates='+start+'-'+stop
+        # Short blocks keep the scoreboard inside its date-range limit.
+        first=now.date()-timedelta(days=2)
+        days=5 if quick else 30
+        def fixtures():
+            for n in range(0,days,6):
+                start=first+timedelta(days=n)
+                stop=first+timedelta(days=min(n+5,days-1))
+                url=ESPN+code+'/scoreboard?dates='
+                dates=start.strftime('%Y%m%d')+'-'+stop.strftime('%Y%m%d')
+                try:
+                    yield from json.loads(fetch(url+dates))['events']
+                except Exception as e:
+                    print('Intervallo ESPN',league,dates,str(e)[:100])
+                    if n==0:
+                        for offset in (-1,0,1):
+                            day=(now.date()+timedelta(days=offset)).strftime('%Y%m%d')
+                            yield from json.loads(fetch(url+day))['events']
+                    break
         batch=[]
-        for ev in json.loads(fetch(url))['events']:
+        for ev in fixtures():
             try:
                 match=ev['competitions'][0]
                 stamp=as_time(ev['date'])
@@ -38,7 +53,9 @@ def collect(data,now,quick,fetch=get):
         jobs={l:pool.submit(work,l) for l in active}
         for l,job in jobs.items():
             try:
-                for f in job.result():
+                updates=job.result()
+                print('Partite ESPN',l,len(updates))
+                for f in updates:
                     key='|'.join([l,f['home'],f['away']])
                     if 'goals' in f or 'goals' not in events.get(key,{}):events[key]=f
             except Exception as e: print('ESPN',l,str(e)[:100])

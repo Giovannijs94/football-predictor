@@ -67,7 +67,7 @@ function movementPanel(m){
  '<p>'+direction+' Il prezzo non indica il numero di puntate.</p><details><summary>Storico rilevazioni</summary>'+[...m.series].reverse().map(q=>'<div class="line"><small>'+localClock(q.time)+'</small><b>'+legPrice(q.price)+'</b></div>').join('')+'</details>'
 }
 function marketBoard(f,i,filter){
- const picks=(f.picks||[]).map((m,j)=>({...m,j})).filter(m=>m.price&&(filter==='Tutti'||filter===m.name)).sort((a,b)=>(a.change??1)-(b.change??1))
+ const picks=(f.picks||[]).map((m,j)=>({...m,j})).filter(m=>m.price&&(filter==='Tutti'||filter===m.name)).sort((a,b)=>Number(b.fresh)-Number(a.fresh)||(a.change??1)-(b.change??1))
  if(!picks.length)return '<p>Quote non disponibili per questo filtro.</p>'
  return picks.map(m=>'<button class="marketQuote" data-open="'+i+'" data-market="'+m.j+'"><span>'+esc(m.name)+'<small>'+esc(m.source)+' · '+localClock(m.series.at(-1).time)+'</small></span><span>'+legPrice(m.price)+'<small class="'+(m.drop?'accent':m.warning?'warn':'')+'">'+(m.fresh?trendLabel(m):'Scaduta')+'</small></span></button>').join('')
 }

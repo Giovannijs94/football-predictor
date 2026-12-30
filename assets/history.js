@@ -12,6 +12,7 @@ function schedule(base,italy,data,manual){
    const id=[f.league,f.home,f.away].join('|'),old=games.get(id)
    const done=f.goals?.length===2&&f.goals.every(n=>Number.isInteger(n)&&n>=0)
    if(!done&&old?.done)return
+   if(!done&&old?.date===f.date&&old.time&&!f.time&&!f.closed)return
    const time=f.time||(old?.date===f.date?old.time:null)
    games.set(id,{...f,time,done:!!done,score:done?f.goals.join(' – '):''})
  }
