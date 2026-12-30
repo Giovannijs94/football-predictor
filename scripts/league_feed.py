@@ -9,24 +9,23 @@ def collect(data,now,quick,fetch=get):
     def work(league):
         names=club_map(data['leagues'][league]['teams'])
         code=SOURCES[league][0]
-        # Short blocks keep the scoreboard inside its date-range limit.
-        first=now.date()-timedelta(days=2)
-        days=5 if quick else 30
+        # Soccer scoreboard accepts a single YYYYMMDD. Extend Serie B
+        # once a day because OpenFootball has no calendar for this league.
         def fixtures():
-            for n in range(0,days,6):
-                start=first+timedelta(days=n)
-                stop=first+timedelta(days=min(n+5,days-1))
-                url=ESPN+code+'/scoreboard?dates='
-                dates=start.strftime('%Y%m%d')+'-'+stop.strftime('%Y%m%d')
+            offsets=[0] if quick else [-1,0,1]
+            extend=league=='Serie B' and not quick and data.get('serieBChecked')!=now.date().isoformat()
+            if extend:offsets+=list(range(2,29))
+            failed=0
+            for offset in offsets:
+                day=(now.date()+timedelta(days=offset)).strftime('%Y%m%d')
                 try:
-                    yield from json.loads(fetch(url+dates))['events']
+                    page=json.loads(fetch(ESPN+code+'/scoreboard?dates='+day))
+                    yield from page['events']
                 except Exception as e:
-                    print('Intervallo ESPN',league,dates,str(e)[:100])
-                    if n==0:
-                        for offset in (-1,0,1):
-                            day=(now.date()+timedelta(days=offset)).strftime('%Y%m%d')
-                            yield from json.loads(fetch(url+day))['events']
-                    break
+                    print('Calendario ESPN',league,day,str(e)[:100])
+                    failed+=1
+                    if failed>=2:break
+            if extend and not failed:data['serieBChecked']=now.date().isoformat()
         batch=[]
         for ev in fixtures():
             try:

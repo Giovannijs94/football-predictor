@@ -16,6 +16,20 @@ assert tip('Over 2.5 goals',now) is None
 assert tip('Over 2.5 goals with a red card') is None
 data={'leagues':{'Premier League':{'teams':dict.fromkeys(clubs)}}}
 e={'competitions':[{'competitors':[{'homeAway':side,'team':{'displayName':team},'score':str(i)} for i,(side,team) in enumerate(zip(['home','away'],clubs))]}],'date':'2026-12-29T19:30:00Z','status':{'type':{'completed':True,'state':'post'}}}
-collect(data,now,True,lambda url:json.dumps({'events':[e]}))
+def sample(url):
+    assert url.split('dates=')[-1].isdigit()
+    return json.dumps({'events':[e]})
+collect(data,now,True,sample)
 f=list(data['events'].values())[0]
 assert f['time']=='20:30' and f['goals']==[0,1]
+
+calls=[]
+d={'leagues':{'Serie B':{'teams':{'Verona':{},'Arezzo':{}}}}}
+def future(url):
+    calls.append(url)
+    return '{"events":[]}'
+collect(d,now,False,future)
+assert any(url.endswith('20270109') for url in calls)
+calls.clear()
+collect(d,now,False,future)
+assert len(calls)==3
