@@ -144,10 +144,15 @@ function estimate(f,d){
  const avg=(l.base[0]+l.base[1])/2
  const rates=[a,b].map((t,i)=>{
    const other=i?a:b
-   const weight=Math.min(t.n,other.n)/(Math.min(t.n,other.n)+5)
+   const weight=Math.min(t.n,other.n)/(Math.min(t.n,other.n)+(l.shrink||5))
    return l.base[i]*(1-weight+weight*(t.attack+other.defense)/(2*avg))
  })
  const markets=probabilities(rates,a,b)
+ const oldRates=[a,b].map((t,i)=>{
+   const other=i?a:b,n=Math.min(a.n,b.n),w=n/(n+5)
+   return l.base[i]*(1-w+w*((t.baseline?.[0]??t.attack)+(other.baseline?.[1]??other.defense))/(2*avg))
+ })
+ const original=probabilities(oldRates,a,b)
  const prices=projectPrices(l.profile,f,a,b,markets)
  const id=[f.date,f.league,f.home,f.away].join('|')
  const home={...a,common:a.common||l.details?.[f.home]},away={...b,common:b.common||l.details?.[f.away]}
@@ -160,7 +165,7 @@ function estimate(f,d){
  const lead=(Date.parse(f.date+'T'+f.time+'Z')-Date.parse(localNow+'Z'))/60000
  const late=lead>=0&&lead<=30&&context.teams.some(t=>!t.confirmed)
  const pending=[f.home,f.away].some((club,i)=>(d.latest?.[f.league+'|'+club]||'')>[a,b][i].last)
- return {a:home,b:away,rates,markets,prices,context,rest,tips,pending,late,standings,nearby}
+ return {a:home,b:away,rates,markets,original,weightIndex:l.weightIndex||0,prices,context,rest,tips,pending,kick:f.time,late,standings,nearby}
 }
 function probabilities(rates,a,b){
  const [h,v]=rates.map(poisson)
@@ -295,6 +300,7 @@ function assess(model,m,p){
    return recent?.length===3&&recent.every(g=>g[3]===0)
  }))reasons.push('Una squadra non segna da tre partite consecutive')
  if(model.late)reasons.push('Ultimi 30 minuti senza entrambe le distinte ufficiali')
+ if(m.series.at(-1)?.kick&&model.kick!==m.series.at(-1).kick)reasons.push('Orario diverso dalla quota rilevata')
  if(model.pending)reasons.push('Risultati recenti ancora assenti dalle statistiche')
  const rating=grade(model,m,p,local,form,notes)
  const blocked=reasons.length>0

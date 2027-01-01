@@ -4,14 +4,22 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.request import urlopen
-from statistics import mean
+from statistics import mean,median
+import learning,time
+from functools import lru_cache
 
 rome=ZoneInfo('Europe/Rome')
 now=datetime.now(rome)
 today=now.date().isoformat()
 codes=dict(zip('E0 I1 I2 D1 SP1 F1 P1 N1'.split(),['Premier League','Serie A','Serie B','Bundesliga','La Liga','Ligue 1','Primeira Liga','Eredivisie']))
+def retry(read):
+    for delay in [1,3,0]:
+        try:return read()
+        except (OSError,ValueError):
+            if not delay:raise
+            time.sleep(delay)
 def fetch(file):
-    raw=Path(file.split('/')[-1]).read_bytes() if os.getenv('LOCAL_CSV') else urlopen('https://www.football-data.co.uk/'+file,timeout=25).read()
+    raw=(Path(os.environ['LOCAL_CSV'])/file.split('/')[-1]).read_bytes() if os.getenv('LOCAL_CSV') else retry(lambda:urlopen('https://www.football-data.co.uk/'+file,timeout=15).read())
     return list(csv.DictReader(io.StringIO(raw.decode('utf-8-sig',errors='replace'))))
 def date(r):
     return datetime.strptime(r['Date'],'%d/%m/%Y').date().isoformat()
@@ -58,8 +66,8 @@ def stats(rows,team,side):
                     btts=sum(min(g['gf'],g['ga'])>0 for g in group))
     last5=games[-5:]
     recent={k:sum(hits(g)[k] for g in last5) for k in counts}
-    common=dict(season=breakdown(games),recent=breakdown(last5),
-                results=[[g['day'],g['opponent'],g['home'],g['gf'],g['ga']] for g in last5])
+    common=dict(season=breakdown(games),recent=breakdown(last5),ten=breakdown(games[-10:]),
+                results=[[g['day'],g['opponent'],g['home'],g['gf'],g['ga']] for g in games[-10:]])
     return dict(common=common,split=breakdown(loc),recentHits=recent,counts=counts,n=len(games),last=games[-1]['day'],form=''.join('V' if g['gf']>g['ga'] else 'P' if g['gf']<g['ga'] else 'N' for g in games[-5:]),
         scored=avg('gf'),against=avg('ga'),xg=avg('x') if all(g['hasX'] for g in games) else None,
         venue=len(loc),vg=avg('gf',loc) if loc else None,va=avg('ga',loc) if loc else None,
@@ -119,7 +127,11 @@ data=json.loads(out.read_text()) if out.exists() else {'leagues':{},'extra':[]}
 import re
 prices={k:v for k,v in data.get('prices',{}).items() if k[:10]>=today}
 data['prices']=prices
-def record(day,league,home,away,market,value,source):
+errors=[]
+def problem(name,e):
+    print(name,str(e)[:120])
+    errors.append(name)
+def record(day,league,home,away,market,value,source,kick=None,**meta):
     try:q=float(value)
     except (ValueError,TypeError):return
     if not 1<q<100:return
@@ -130,12 +142,12 @@ def record(day,league,home,away,market,value,source):
         seq.clear()
     stamp=int(now.timestamp()*1000)
     if seq and seq[-1]['time']==stamp:return
-    seq.append(dict(price=q,time=stamp,source=source))
+    seq.append(dict(price=q,time=stamp,source=source,kick=kick,**meta))
     del seq[:-48]
 
 def comparison():
     url='https://betscanner.it/calcio/competizioni/premier-league-1/incontri?q=101166%7C1X2%7C1'
-    html=Path('premier.html').read_text() if os.getenv('LOCAL_CSV') else urlopen(url,timeout=20).read().decode()
+    html=(Path(os.environ['LOCAL_CSV'])/'premier.html').read_text() if os.getenv('LOCAL_CSV') else retry(lambda:urlopen(url,timeout=12).read().decode())
     names={"Hull City":"Hull","Leeds United":"Leeds","Tottenham Hotspur":"Tottenham","Brighton & Hove Albion":"Brighton","Manchester City":"Man City","Manchester United":"Man United","Nottingham Forest":"Nott'm Forest","AFC Bournemouth":"Bournemouth","Newcastle United":"Newcastle","Coventry City":"Coventry","Ipswich Town":"Ipswich"}
     html=html.replace(chr(92)+'"', '"')
     for match in re.finditer('{"eventId":',html):
@@ -152,23 +164,52 @@ def comparison():
                     if group['name']=='MULTIGOL' and k!='2-4':continue
                     k={'GG':'Goal','NG':'No Goal','2-4':'Multigol 2–4'}.get(k,k.title().replace('.',','))
                     if k in ['1','X','2','1X','X2','12','Goal','No Goal','Multigol 2–4','Over 1,5','Over 2,5','Under 2,5','Under 3,5','Over 3,5','Under 1,5']:
-                        record(dt.date().isoformat(),'Premier League',*teams,k,item['value'],'Betscanner')
+                        record(dt.date().isoformat(),'Premier League',*teams,k,item['value'],'Betscanner',dt.strftime('%H:%M'))
         except (KeyError,ValueError,TypeError):continue
 
 quick=os.getenv("QUICK_REFRESH")=="1" and bool(data["leagues"])
+if not data.get('learning') or data['learning']['month']!=today[:8]+'01':quick=False
+train=not quick and (not data.get('learning') or data['learning']['month']!=today[:8]+'01')
+inputs={}
 success=0
 for code,league in ([] if quick else codes.items()):
     try:
         rows=sorted([r for r in fetch('mmz4281/2627/'+code+'.csv') if r.get('FTHG','').isdigit() and r['FTAG'].isdigit() and date(r)<today],key=date)
         s=summary(rows)
         if s['through']>=data['leagues'].get(league,{}).get('through',''):
+            inputs[league]=rows
+            s['checked']=now.isoformat(timespec='minutes')
             data['leagues'][league]=s
             success+=1
             for r in rows:
                 home,away=r['HomeTeam'],r['AwayTeam']
                 ident='|'.join([league,home,away])
-                data.setdefault('events',{})[ident]=dict(league=league,date=date(r),home=home,away=away,goals=[int(r['FTHG']),int(r['FTAG'])])
-    except Exception as e: print(league,e)
+                event=dict(league=league,date=date(r),home=home,away=away,goals=[int(r['FTHG']),int(r['FTAG'])])
+                if r.get('HTHG','').isdigit() and r.get('HTAG','').isdigit():
+                    event['ht']=[int(r['HTHG']),int(r['HTAG'])]
+                if r.get('HxG') and r.get('AxG'):event['xg']=[float(r['HxG']),float(r['AxG'])]
+                if r.get('HR','').isdigit() and r.get('AR','').isdigit():event['red']=[int(r['HR']),int(r['AR'])]
+                data.setdefault('events',{})[ident]=event
+        else:problem('Statistiche '+league,'Serie arretrata')
+    except Exception as e: problem('Statistiche '+league,e)
+if train and len(inputs)==len(codes):
+    analysis=learning.evaluate({l:learning.replay(v) for l,v in inputs.items()},today)
+    data['learning']=analysis
+    data.setdefault('experiments',{})[analysis['month']]=analysis
+for league,rows in inputs.items():
+    info=data['leagues'][league]
+    experiment=data.get('learning',{})
+    idx=experiment.get('leagues',{}).get(league,{}).get('index',0)
+    weights=learning.GRID[idx]
+    for team,sides in info['teams'].items():
+        history=[learning.pair(r)[int(r['AwayTeam']==team)] for r in rows if team in (r['HomeTeam'],r['AwayTeam'])]
+        for side,t in enumerate(sides):
+            if t:
+                t['baseline']=[t['attack'],t['defense']]
+                t['attack'],t['defense']=learning.rates(history,side,weights)
+    info['weightIndex']=idx
+    info['shrink']=weights[-1]
+
 if not success and not quick and not data['leagues']:raise RuntimeError('No data available')
 try:
     extra=[]
@@ -179,40 +220,59 @@ try:
             for market,col in zip(['1','X','2','Over 2,5','Under 2,5'],['H','D','A','>2.5','<2.5']):
                 # Prefer the wider published average. Otherwise average distinct available providers.
                 price=r.get('Avg'+col)
-                if not price:
-                    values=[]
-                    for prefix in ('B365','BFD','BV','BW','PP','SKB'):
-                        try:q=float(r.get(prefix+col) or 0)
-                        except ValueError:continue
-                        if 1<q<100:values.append(q)
-                    if len(values)>=2:price=round(mean(values),2)
-                record(dt.date().isoformat(),codes[r['Div']],r['HomeTeam'],r['AwayTeam'],market,price,'Football-Data')
+                values=[]
+                for prefix in ('B365','BFD','BV','BW','PP','SKB'):
+                    try:q=float(r.get(prefix+col) or 0)
+                    except ValueError:continue
+                    if 1<q<100:values.append(q)
+                sample={}
+                if len(values)>=2:
+                    sample=dict(mean=round(mean(values),3),median=median(values),n=len(values),low=min(values),high=max(values))
+                    if not price:price=round(mean(values),2)
+                record(dt.date().isoformat(),codes[r['Div']],r['HomeTeam'],r['AwayTeam'],market,price,'Football-Data',dt.strftime('%H:%M'),**sample)
             extra.append(dict(date=dt.date().isoformat(),time=dt.strftime('%H:%M'),league=codes[r['Div']],home=r['HomeTeam'],away=r['AwayTeam']))
     if extra:data['extra']=extra
+    else:problem('Football-Data · nessuna quota futura','')
     for f in extra:
         ident='|'.join([f['league'],f['home'],f['away']])
         if 'goals' not in data.setdefault('events',{}).get(ident,{}) and not data['events'].get(ident,{}).get('closed'):
             data['events'][ident]=f
-except Exception as e:print(e)
+except Exception as e:problem('Football-Data · calendario e quote',e)
 try:comparison()
-except Exception as e:print(e)
+except Exception as e:problem('Betscanner',e)
+data['issues']=errors
 if not os.getenv('LOCAL_CSV'):
     try:
         from league_feed import collect
-        collect(data,now,quick)
-    except Exception as e: print('Calendario',str(e)[:120])
+        from team_news import get
+        shared=lru_cache(maxsize=256)(get)
+        collect(data,now,quick,shared)
+    except Exception as e: problem('ESPN · calendario',e)
     try:
         from team_news import update
-        update(data,now)
-    except Exception as e:print('Team news',e)
+        update(data,now,shared)
+    except Exception as e:problem('Formazioni',e)
 def compact(v):
     if isinstance(v,dict):return {k:compact(x) for k,x in v.items()}
     if isinstance(v,list):return list(map(compact,v))
     return round(v,4) if isinstance(v,float) else v
-data['checked']=now.isoformat(timespec='minutes')
+data['checked']=now.isoformat(timespec='seconds')
+if success==len(codes):data['lastStats']=data['checked']
+if any(h and h[-1]['time']==int(now.timestamp()*1000) for book in prices.values() for h in book.values()):
+    data['lastPrices']=data['checked']
+else:errors.append('Nessuna nuova quota acquisita')
+data['issues']=list(dict.fromkeys(errors))
+if data.get('lastPrices')==data['checked'] and (success==len(codes) or quick) and not data['issues']:
+    data['lastSuccess']=data['checked']
+data['learning']=json.loads(json.dumps(data.get('learning',{})),parse_float=lambda x:round(float(x),7))
 data['extra']=[g for g in data['extra'] if g['date']>=today]
 # The same JavaScript runs on the site and freezes the first daily publication.
-snapshot=subprocess.run(['node','scripts/record.cjs'],input=json.dumps(compact(data)),text=True,capture_output=True,timeout=45)
+snapshot=subprocess.run(['node','scripts/record.cjs'],input=json.dumps({**compact(data),**{k:data[k] for k in ('archive','revisions') if k in data}}),text=True,capture_output=True,timeout=45)
 if snapshot.returncode:raise RuntimeError(snapshot.stderr[:1200])
-data['archive']=json.loads(snapshot.stdout)
-out.write_text(json.dumps(compact(data),separators=(',',':'))+'\n')
+data.update(json.loads(snapshot.stdout))
+payload=compact(data)
+for name in ['learning','experiments','archive','issues','bulletin','revisions']:
+    if name in data:payload[name]=data[name]
+tmp=out.with_suffix('.tmp')
+tmp.write_text(json.dumps(payload,separators=(',',':'))+'\n')
+tmp.replace(out)

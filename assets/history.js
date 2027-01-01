@@ -4,6 +4,8 @@ function normalize(f){
  let time=f.kickoff_time?.slice(0,5)
  if(time&&['Premier League','Primeira Liga'].includes(f.league))time=String((+time.slice(0,2)+1)%24).padStart(2,'0')+time.slice(2)
  return {date:f.date.slice(0,10),time,league:f.league,home:aliases[f.home]||f.home,away:aliases[f.away]||f.away,
+  closed:['POSTPONED','CANCELLED','CANCELED','LIVE','IN_PLAY','SUSPENDED'].includes(f.status),
+  state:({POSTPONED:'Rinviata',CANCELLED:'Annullata',CANCELED:'Annullata',IN_PLAY:'In corso',LIVE:'In corso',SUSPENDED:'Sospesa'})[f.status],
   goals:f.goals_home!=null&&f.goals_away!=null?[f.goals_home,f.goals_away]:null}
 }
 function schedule(base,italy,data,manual){
@@ -14,6 +16,8 @@ function schedule(base,italy,data,manual){
    if(!done&&old?.done)return
    if(!done&&old?.date===f.date&&old.time&&!f.time&&!f.closed)return
    const time=f.time||(old?.date===f.date?old.time:null)
+   if(old?.done&&done&&old.date===f.date&&old.goals.join()===f.goals.join())f={...old,...f}
+   if(old?.closed&&!done&&old.date===f.date&&!f.verified&&!f.closed)return
    games.set(id,{...f,time,done:!!done,score:done?f.goals.join(' – '):''})
  }
  for(const f of [...(italy?.fixtures||[]),...base.fixtures])put(normalize(f))
@@ -33,7 +37,8 @@ function combineTips(data,manual){
    for(const [id,picks] of Object.entries(src||{})){
      const list=merged[id]??=[]
      for(const t of picks){
-       if(!/^https:\/\//.test(t.url)||!t.author||!t.published||t.published.slice(0,10)>id.slice(0,10))continue
+       const domain={'The Stats Zone':'www.thestatszone.com','Sporting Life':'www.sportinglife.com','Racing Post':'www.racingpost.com'}[t.source]
+       if(!domain||!t.url?.startsWith('https://'+domain+'/')||!t.author||!Number.isFinite(Date.parse(t.published))||Date.parse(t.published)>Date.now()||t.published.slice(0,10)>id.slice(0,10))continue
        if(!list.some(x=>x.author===t.author&&x.source===t.source))list.push(t)
      }
    }
@@ -50,32 +55,90 @@ function outcome(m,[a,b]){
  if(/^(Over|Under) [123],5$/.test(m))return (a+b>Number(m.split(' ')[1].replace(',','.')))===(m[0]==='O')
  return null
 }
-function ledger(games,archive,tips){
- const results=new Map(games.filter(f=>f.done).map(f=>[key(f),f.goals]))
+function auditLeg(l,event){
+ const [a,b]=event.goals,lines=[],tags=[]
+ const add=(tag,line)=>{tags.push(tag);lines.push(line)}
+ if(l.market==='Goal')add('Una squadra a secco','Almeno una delle due squadre non ha segnato.')
+ else if(l.market==='12'&&a===b)add('Pareggio escluso','Il pareggio ha fatto saltare il segno 12.')
+ else if(l.market.startsWith('Over'))add('Gol sotto soglia','Totale di '+(a+b)+' gol, inferiore alla soglia scelta.')
+ else if(l.market.startsWith('Under'))add('Gol sopra soglia','Totale di '+(a+b)+' gol, superiore alla soglia scelta.')
+ else if(l.market.startsWith('Multigol'))add('Fuori intervallo','La partita si è chiusa con '+(a+b)+' gol.')
+ else add('Segno errato','Risultato finale incompatibile con '+l.market+'.')
+ if(l.rate)lines.push('Gol previsti '+l.rate.map(x=>x.toFixed(2)).join(' / ')+'.')
+ if(event.xg){
+   lines.push('xG finali '+event.xg.join(' / ')+'.')
+   if(Math.abs(a+b-event.xg[0]-event.xg[1])>=2)add('Scarto gol e xG','Scarto di almeno due gol rispetto alle occasioni stimate. Possibile variabilità realizzativa.')
+ }
+ if(event.red?.some(n=>n>0))add('Espulsioni','Cartellini rossi '+event.red.join(' / ')+'. Non è dimostrato un effetto causale.')
+ if(l.form!=null&&l.local!=null&&Math.abs(l.form-l.local)>.25)add('Forma e sede discordanti','Ultime cinque e frequenza in casa o trasferta differivano di oltre 25 punti.')
+ if(l.shift<-.01)add('Mercato contrario','Probabilità implicita in calo oltre un punto.')
+ if(l.vote?.no)add('Esperti discordanti','Almeno un parere contrario sul mercato.')
+ if(l.p!=null&&l.p>=.75)add('Stima ≥ 75%','Esito dato ad alta probabilità. Verificare la calibrazione su più gare.')
+ if(l.xi===false)add('Distinte incomplete','Al momento della selezione mancavano le distinte complete.')
+ if(l.turnover?.some(n=>n>=5))add('Turnover','Almeno cinque titolari diversi dalla gara precedente.')
+ if(l.absent?.some(n=>n>=5))add('Assenze','Almeno cinque indisponibili segnalati in una squadra.')
+ if(l.notes?.length)lines.push('Segnali prepartita · '+l.notes.join(' · '))
+ lines.push('Il singolo errore non prova un difetto del modello. Tattica, motivazioni e condizioni fisiche non documentate restano indeterminate.')
+ return {tags,lines}
+}
+function ledger(games,archive,tips,variants=[]){
+ const byId=new Map(games.map(f=>[key(f),f]))
  const items=[]
- function entry(category,label,legs,at,replay){
-   let q=1,won=true,priced=true,waiting=false,refunded=0
+ function entry(category,label,legs,r){
+   if(!legs?.length)return
+   let q=1,won=true,priced=true,waiting=false,live=false,refunded=0
    const details=legs.map(l=>{
-     const g=results.get(l.id),ok=g?outcome(l.market,g):null
+     const f=byId.get(l.id),g=f?.done?f.goals:null
+     let ok=g?outcome(l.market,g):f?.state==='Annullata'?'refund':null
+     if(g&&l.market==='1–4 1T + 1–4 2T'&&f.ht){
+       const first=f.ht[0]+f.ht[1],second=g[0]+g[1]-first
+       ok=first>=1&&first<=4&&second>=1&&second<=4
+     }
      if(ok==null)waiting=true
+     if(f?.state==='In corso')live=true
      if(ok===false)won=false
      if(ok==='refund')refunded++
      else if(l.q>1)q*=l.q
      else priced=false
-     return {...l,g,ok}
+     return {...l,g,ok,state:f?.state,audit:ok===false?auditLeg(l,f):null}
    })
-   const status=!won?'Persa':waiting?'In attesa':refunded===legs.length?'Rimborsata':'Vinta'
-   items.push({category,label,legs:details,at,replay,status,q:priced&&refunded!==legs.length?q:null,
-     profit:priced&&!waiting&&refunded!==legs.length?(won?q-1:-1):null})
+   const status=!won?'Persa':waiting?(live?'In corso':'In attesa'):refunded===legs.length?(details.every(l=>l.state==='Annullata')?'Annullata':'Rimborsata'):'Vinta'
+   const original=legs.every(l=>l.q>1)?legs.reduce((s,l)=>s*l.q,1):null
+   const projected=legs.some(l=>l.projected)?legs.reduce((s,l)=>s*(l.projected||l.q),1):null
+   const first=legs[0]
+   items.push({category,label,legs:details,at:first.at||r.at,replay:r.replay,variant:r.variant,
+     date:first.id.slice(0,10),version:first.version||r.version||'v1',status,q:original,projected,
+     profit:priced&&refunded!==legs.length&&(!won||!waiting)?(won?q-1:-1):null})
  }
- for(const [day,r] of Object.entries(archive)){
-   for(const l of r.singles||[])entry('Singole',l.market,[l],r.at,r.replay)
-   for(const [target,legs] of Object.entries(r.slips||{}))entry('Schedine','Quota '+target,legs,r.at,r.replay)
+ for(const r of [...Object.values(archive),...variants]){
+   for(const l of r.singles||[])entry('Singole',l.market,[l],r)
+   for(const [target,legs] of Object.entries(r.slips||{}))entry('Schedine','Quota '+target,legs,r)
  }
  for(const [id,list] of Object.entries(tips))for(const t of list){
-   if(t.market)entry('Esperti',t.author,[{id,...t}],t.published)
+   if(t.market)entry('Esperti',t.author,[{id,...t}],{at:t.published,version:'Esperti'})
  }
- return items.sort((a,b)=>b.legs[0].id.localeCompare(a.legs[0].id))
+ return items.sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at))
+}
+function aggregateArchive(data,manual,study,variants){
+ const archive={...data?.archive,...manual.archive}
+ const published=study?.matches?.filter(t=>t.date==='2026-12-12'&&!t.pick.startsWith('Nessun')&&/1X|Over 1,5|Under 3,5/.test(t.pick))||[]
+ if(published.length)archive['2026-12-12']={version:'Manuale',at:study.updated_at,singles:published.map(t=>({
+   id:key({...t,league:t.competition}),market:t.pick.match(/1X|Over 1,5|Under 3,5/)[0],text:t.pick
+ }))}
+ const seen=new Set(),extra=[]
+ const signature=(tag,legs)=>tag+JSON.stringify(legs.map(l=>[l.id,l.market,l.q??l.projected??null]).sort())
+ function unique(tag,legs){
+   const sig=signature(tag,legs)
+   if(seen.has(sig))return false
+   seen.add(sig);return true
+ }
+ for(const r of [...Object.values(archive),...(variants||[]),...(data?.revisions||[])]){
+   const singles=(r.singles||[]).filter(l=>unique('S',[l]))
+   const slips=Object.fromEntries(Object.entries(r.slips||{}).filter(([t,legs])=>unique(t,legs)))
+   if(!Object.values(archive).includes(r)&&(singles.length||Object.keys(slips).length))
+     extra.push({...r,singles,slips,variant:true})
+ }
+ return {archive,extra}
 }
 function summaryOf(items){
  const played=items.filter(x=>['Vinta','Persa'].includes(x.status))

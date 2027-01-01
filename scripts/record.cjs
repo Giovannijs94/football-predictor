@@ -4,23 +4,55 @@ const read=p=>JSON.parse(fs.readFileSync('data/'+p+'.json','utf8'))
 const zone={timeZone:'Europe/Rome'}
 const now=new Date(),day=now.toLocaleDateString('sv-SE',zone)
 const clock=now.toLocaleTimeString('it-IT',{...zone,hour:'2-digit',minute:'2-digit'})
-const openGame=f=>!f.closed&&!f.done&&f.date===day&&f.time>clock
+const openGame=f=>!f.closed&&!f.done&&!!f.time&&(f.date>day||f.date===day&&f.time>clock)
 const code=['model','history','tickets'].map(p=>fs.readFileSync('assets/'+p+'.js','utf8')).join('\n')
 const result=vm.runInNewContext(code+`
 const games=schedule(read('fixtures'),read('italy-fixtures'),data,manual)
 prepareData(data,manual,games)
-const rows=games.filter(openGame).map(f=>{
- const model=estimate(f,data)
- return {...f,model,...(model?select(model,data.prices?.[key(f)]||{},'Tutti'):{})}
-})
-const archive=data.archive||{}
-if(!archive[day]&&!manual.archive?.[day]){
- const {best}=buildSlips(rows,'Tutti',false,new Set())
- const leg=(f,m)=>({id:key(f),market:m.name,q:m.price,p:m.p,source:m.source,seen:m.series.at(-1).time})
+const archive=data.archive||{},revisions=data.revisions||[],bulletin={}
+const at=now.toISOString(),version='2.0.0'
+for(let offset=0;offset<=3;offset++){
+ const date=new Date(Date.parse(day)+offset*86400000).toISOString().slice(0,10)
+ const rows=games.filter(f=>f.date===date&&openGame(f)).map(f=>{
+   const model=estimate(f,data)
+   return {...f,model,...(model?select(model,data.prices?.[key(f)]||{},'Tutti'):{})}
+ })
+ const {best,count}=buildSlips(rows,'Tutti',false,new Set())
+ function leg(f,m){
+   const v=f.model,t=v.context.teams
+   return {id:key(f),market:m.name,q:m.price,p:m.p,source:m.source,seen:m.series.at(-1).time,
+    time:f.time,at,version,base:v.original[m.name],weights:v.weightIndex,form:m.form,local:m.local,
+    shift:m.shift,notes:m.notes,rate:v.rates,vote:m.vote,xi:t.every(a=>a.confirmed),
+    turnover:t.map(a=>a.changed),absent:t.map(a=>a.out.length)}
+ }
  const singles=rows.filter(f=>f.top?.fresh&&!f.top.mismatch).map(f=>leg(f,f.top))
  const slips={}
  for(const [t,b] of Object.entries(best))slips[t]=b.legs.map(l=>leg(rows[l.i],rows[l.i].picks[l.j]))
- if(singles.length||Object.keys(slips).length)archive[day]={at:now.toISOString(),singles,slips}
+ bulletin[date]={at,count,games:rows.length,slips,singles}
+ if(offset||manual.archive?.[date])continue
+ const primary=archive[date]??={at,version,singles:[],slips:{}}
+ const change={at,version,singles:[],slips:{}}
+ const ids=new Set(primary.singles.map(x=>x.id))
+ const prior=[primary,...revisions.filter(r=>r.day===date)]
+ const sig=legs=>JSON.stringify(legs.map(l=>[l.id,l.market,l.q]).sort())
+ for(const l of singles){
+   if(!ids.has(l.id))primary.singles.push(l)
+   else if(!prior.some(r=>r.singles.some(x=>sig([x])===sig([l]))))change.singles.push(l)
+ }
+ for(const [target,legs] of Object.entries(slips)){
+   if(!primary.slips[target])primary.slips[target]=legs
+   else if(!prior.some(r=>r.slips[target]&&sig(r.slips[target])===sig(legs)))change.slips[target]=legs
+ }
+ if(change.singles.length||Object.keys(change.slips).length)revisions.push({...change,day:date})
 }
-archive`,{data,manual:read('editorial'),day,read,openGame,now})
+const merged=aggregateArchive({archive,revisions},manual,read('manual-analysis'),read('replays'))
+const history=ledger(games,merged.archive,data.tips,merged.extra).filter(x=>!x.variant&&!x.replay)
+const errors={},misses=new Set()
+for(const x of history.filter(x=>x.category!=='Esperti'))for(const l of x.legs){
+ if(!l.audit||misses.has(l.id+l.market))continue
+ misses.add(l.id+l.market)
+ for(const tag of l.audit.tags)errors[tag]=(errors[tag]||0)+1
+}
+const audit={at,errors,misses:misses.size,unresolved:history.filter(x=>x.date<day&&['In corso','In attesa'].includes(x.status)).length}
+;({archive,revisions,bulletin,audit})`,{data,manual:read('editorial'),day,read,openGame,now},{timeout:35000})
 process.stdout.write(JSON.stringify(result))

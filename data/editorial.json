@@ -307,6 +307,23 @@
         "market": "2",
         "q": 2.7
       }
+    ],
+    "2027-01-01|Premier League|Leeds|Everton": [
+      {
+        "source": "Racing Post",
+        "author": "James Milton",
+        "market": "1 + Under 3,5",
+        "q": 2.4,
+        "published": "2026-12-31",
+        "url": "https://www.racingpost.com/sport/football-tips/premier-league/leeds-vs-everton-betting-tips-predictions-team-news-odds-bet-builder-aNahk5a24uQd/"
+      },
+      {
+        "source": "Sporting Life",
+        "author": "Jake Osgathorpe",
+        "note": "Calvert-Lewin marcatore e almeno due falli di Bogle. Mercati giocatore esclusi dal voto e dal rendimento automatico.",
+        "published": "2026-12-31",
+        "url": "https://www.sportinglife.com/football/news/jake-osgathorpes-premier-league-tips-and-super-6-predictions-2627-friday-matchday-19/236341"
+      }
     ]
   },
   "archive": {

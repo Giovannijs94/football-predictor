@@ -23,6 +23,7 @@ def collect(data,now,quick,fetch=get):
                     yield from page['events']
                 except Exception as e:
                     print('Calendario ESPN',league,day,str(e)[:100])
+                    data.setdefault('issues',[]).append('ESPN · '+league)
                     failed+=1
                     if failed>=2:break
             if extend and not failed:data['serieBChecked']=now.date().isoformat()
@@ -36,11 +37,12 @@ def collect(data,now,quick,fetch=get):
                 clubs=[next((names[norm(r['team'][k])] for k in ('shortDisplayName','displayName','name') if r['team'].get(k) and norm(r['team'][k]) in names),None) for r in sides]
                 if not all(clubs) or clubs[0]==clubs[1]:continue
                 state=ev['status']['type']
-                f=dict(league=league,date=stamp.date().isoformat(),time=stamp.strftime('%H:%M'),home=clubs[0],away=clubs[1])
+                f=dict(league=league,verified=True,date=stamp.date().isoformat(),time=stamp.strftime('%H:%M'),home=clubs[0],away=clubs[1])
                 if state.get('completed') and state['state']=='post':
                     f['goals']=[int(r['score']) for r in sides]
                 elif state.get('name')!='STATUS_SCHEDULED':
                     f['closed']=True
+                    f['state']={'STATUS_POSTPONED':'Rinviata','STATUS_CANCELED':'Annullata','STATUS_CANCELLED':'Annullata','STATUS_ABANDONED':'Sospesa','STATUS_SUSPENDED':'Sospesa'}.get(state.get('name'),'In corso' if state.get('state')=='in' else 'Da verificare')
                 elif match.get('timeValid') is False:
                     f['time']=None
                     f['closed']=True
@@ -56,7 +58,10 @@ def collect(data,now,quick,fetch=get):
                 print('Partite ESPN',l,len(updates))
                 for f in updates:
                     key='|'.join([l,f['home'],f['away']])
-                    if 'goals' in f or 'goals' not in events.get(key,{}):events[key]=f
+                    old=events.get(key,{})
+                    if 'goals' in f and old.get('goals')==f['goals'] and old.get('date')==f['date']:
+                        f={**old,**f}
+                    if 'goals' in f or 'goals' not in old:events[key]=f
             except Exception as e: print('ESPN',l,str(e)[:100])
 
 def extract_tip(page,link,now,kick,clubs,names):

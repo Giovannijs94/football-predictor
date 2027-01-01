@@ -14,12 +14,19 @@ const competitions = [
 ];
 const baseUrl = "https://raw.githubusercontent.com/openfootball/football.json/master";
 
+function unixTime(kickoff,file) {
+  const timeZone = file === 'en.1.json' ? 'Europe/London' : file === 'pt.1.json' ? 'Europe/Lisbon' : timezone
+  const wall = Date.parse(kickoff+'Z')
+  const local = new Intl.DateTimeFormat('sv-SE',{timeZone,dateStyle:'short',timeStyle:'medium'}).format(wall)
+  return (2*wall-Date.parse(local.replace(' ','T')+'Z'))/1000
+}
+
 const fixtures = [];
 const sourceChecks = [];
 
 for (const competition of competitions) {
   const url = baseUrl + "/" + season + "/" + competition.file;
-  const response = await fetch(url, { headers: { accept: "application/json" } });
+  const response = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { accept: "application/json" } });
   if (!response.ok) {
     throw new Error("OpenFootball HTTP " + response.status + " per " + competition.file);
   }
@@ -42,7 +49,7 @@ for (const competition of competitions) {
       id: [competition.file, match.date, match.team1, match.team2].join("_"),
       date: kickoff,
       kickoff_time: hasTime ? match.time.padStart(5, "0") : null,
-      timestamp: hasTime ? Math.floor(new Date(match.date + "T" + match.time.padStart(5, "0") + ":00Z").getTime() / 1000) : null,
+      timestamp: hasTime ? unixTime(kickoff,competition.file) : null,
       status: score ? "FINISHED" : "SCHEDULED",
       status_short: score ? "FT" : "NS",
       venue: null,
@@ -76,6 +83,6 @@ const output = {
 };
 
 await fs.mkdir(new URL("../data/", import.meta.url), { recursive: true });
-await fs.writeFile(outputPath, JSON.stringify(output, null, 2) + "\n");
+await fs.writeFile(outputPath, JSON.stringify(output) + "\n");
 console.log("OpenFootball: salvate " + fixtures.length + " partite da " + sourceChecks.length + " competizioni.");
 for (const source of sourceChecks) console.log(source.competition + ": " + source.match_count + " partite");

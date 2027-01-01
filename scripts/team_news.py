@@ -144,7 +144,7 @@ def update(data,now,fetch=get):
         try:
             events=json.loads(fetch(ESPN+code+'/scoreboard?dates='+day.replace('-','')))['events']
         except Exception as e:
-            print('Calendario ESPN',league,str(e)[:90]);events=[]
+            data.setdefault('issues',[]).append('Distinte · '+league);print('Calendario ESPN',league,str(e)[:90]);events=[]
         for ev in events:
             try:
                 kick=as_time(ev['date'])
@@ -198,4 +198,4 @@ def update(data,now,fetch=get):
             jobs=[pool.submit(fn,item) for item in items]
             for job in jobs:
                 try:job.result()
-                except Exception as e:print('Formazioni',str(e)[:110])
+                except Exception as e:data.setdefault('issues',[]).append('Formazioni');print('Formazioni',str(e)[:110])
