@@ -51,18 +51,21 @@ function comparisons(f){
  const items=[['n','Gare'],['gf','Gol segnati'],['ga','Gol subiti'],['xg','xG creati'],['xga','xG concessi'],['shots','Tiri'],['concededShots','Tiri concessi'],['sot','Tiri in porta'],['allowed','In porta subiti'],['corners','Corner'],['againstCorners','Corner subiti'],['fouls','Falli'],['yellow','Gialli'],['red','Rossi'],['goals1','Gol totali 1T'],['goals2','Gol totali 2T'],['clean','Porta inviolata'],['blank','Senza segnare'],['over25','Over 2,5'],['over35','Over 3,5'],['btts','Entrambe a segno']]
  const val=(t,k)=>t?.[k]==null?'—':k==='n'?t.n:['clean','blank','over25','over35','btts'].includes(k)?t[k]+'/'+t.n:num(t[k])
  const table=(l,r)=>'<div class="stathead"><b>'+esc(f.home)+'</b><b>'+esc(f.away)+'</b></div>'+items.map(([k,label])=>'<div class="statrow"><b>'+val(l,k)+'</b><span>'+label+'</span><b>'+val(r,k)+'</b></div>').join('')
- const stats=[['Ultime 5',a.common?.recent,b.common?.recent],['Casa / fuori',a.split,b.split],['Stagione',a.common?.season,b.common?.season]]
+ const stats=[['Ultime 5',a.common?.recent,b.common?.recent],['Ultime 10',a.common?.ten,b.common?.ten],['Casa / fuori',a.split,b.split],['Stagione',a.common?.season,b.common?.season]]
  const results=[a,b].map((t,i)=>'<h3>'+esc(i?f.away:f.home)+'</h3>'+(t.common?.results||[]).slice().reverse().map(([day,opp,home,gf,ga])=>'<div class="line"><small>'+fmt(day)+'</small><span>'+esc(home?(i?f.away:f.home):opp)+' – '+esc(home?opp:(i?f.away:f.home))+'</span><b>'+(home?gf+'–'+ga:ga+'–'+gf)+'</b></div>').join('')).join('')
  const h2h=(c.news?.espn?.h2h||[]).map(([day,h,g,v,a])=>'<div class="line"><small>'+esc(day)+'</small><span>'+esc(h)+' – '+esc(a)+'</span><b>'+esc(g)+'–'+esc(v)+'</b></div>').join('')
  return '<section class="panel"><h3>Dati a confronto</h3><div class="periods">'+stats.map(([label],i)=>'<button data-period="'+i+'" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+'</div>'+stats.map(([,l,r],i)=>'<div data-table="'+i+'" '+(i?'hidden':'')+'>'+table(l,r)+'</div>').join('')+'<p>Medie per gara o frequenze sul campione. Il trattino indica un dato incompleto.</p><details><summary>Ultimi risultati</summary>'+results+'</details>'+(h2h?'<details><summary>Precedenti · ESPN</summary>'+h2h+'<p>Possono includere coppe e stagioni diverse. Non modificano la stima.</p></details>':'')+'</section>'
 }
 function movementPanel(m){
  if(!m.series.length)return '<p>Nessun prezzo rilevato per questo mercato.</p>'
+ const sample=m.series.at(-1)
  const values=m.series.map(x=>x.price),lo=Math.min(...values),hi=Math.max(...values)
  const trend=values.length>=2?'<div class="spark" aria-hidden="true">'+values.map(v=>'<i style="height:'+(hi===lo?48:15+80*(v-lo)/(hi-lo))+'%"></i>').join('')+'</div>':''
  const direction=m.drop?'Ribasso coerente con le ultime rilevazioni. Pesa sulla graduatoria solo se i controlli statistici sono superati.':m.warning?'Movimento contrario, esito escluso.':''
  return '<div class="row"><b class="'+(m.drop?'accent':m.warning?'warn':'')+'">'+trendLabel(m)+'</b><small>'+m.series.length+' letture · max 24 h</small></div>'+trend+
  '<p>'+movement(m)+(m.shift==null?'':' · '+signed(100*m.shift)+' punti di probabilità '+(m.normalized?'al netto del margine':'implicita lorda'))+'</p>'+
+ '<p>Rilevazione '+localClock(sample.time)+' · Implicita lorda '+pct(1/m.price)+' · Modello '+pct(m.p)+'</p>'+
+ (sample.n?'<p>Campione di '+sample.n+' bookmaker · media '+legPrice(sample.mean)+' · mediana '+legPrice(sample.median)+' · intervallo '+legPrice(sample.low)+'–'+legPrice(sample.high)+'. La media generale della fonte può coprire più operatori.</p>':'<p>Mediana indisponibile per questa rilevazione.</p>')+
  (m.consensus!=null?'<p>Mercato senza margine '+pct(m.consensus)+' · Modello '+pct(m.p)+'</p>':'')+
  '<p>'+direction+' Il prezzo non indica il numero di puntate.</p><details><summary>Storico rilevazioni</summary>'+[...m.series].reverse().map(q=>'<div class="line"><small>'+localClock(q.time)+'</small><b>'+legPrice(q.price)+'</b></div>').join('')+'</details>'
 }

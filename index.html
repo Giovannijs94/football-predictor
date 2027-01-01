@@ -107,11 +107,14 @@ body:has(dialog[open]){overflow:hidden}
 .expert a{font-size:12px;text-align:right}.expert p b{color:#fff}
 .expert .row{flex-wrap:wrap;gap:4px}.ticketWrap details.panel{margin:8px 0;padding:10px 15px}
 @media(max-width:390px){.review button{font-size:12px}nav button{font-size:10px}.row h1{font-size:23px}.health{font-size:14px}}
-</style></head>
+</style><link rel="stylesheet" href="assets/adaptive.css?v=adaptive20"></head>
 <body><header><div class="logo"><svg width="32" height="36" viewBox="0 0 32 36"><path fill="#70f5be" d="M1 2h30v20L16 35 1 22Z"/><path fill="#09221e" d="M10 8h16l-2 5H14l-1 3h8l-2 5h-8l-2 5-4-4Z"/></svg><span>FOOTBALL <em>PREDICTOR</em></span></div><nav id="nav"></nav><button id="refresh" aria-label="Aggiorna dati">↻</button></header>
 <main><div class="row"><div><div class="tag" id="month"></div><h1 id="title">Giornata</h1></div><input id="date" aria-label="Calendario" type="date"></div>
 <div id="days"></div><div class="filters"><select id="league" aria-label="Campionato"></select><select id="market" aria-label="Mercato"></select><button id="reset">Oggi</button></div>
 <div id="content" aria-live="polite">Caricamento delle partite…</div>
-<footer>Orari italiani · Stime sperimentali, nessuna garanzia di vincita · 18+<p id="source"></p></footer></main>
+<footer>Orari italiani · Stime sperimentali, nessuna garanzia di vincita · 18+<p id="source"></p><details class="panel" id="changes"><summary>Football Predictor · v2.0.0 · Novità</summary>
+<h3>1 gennaio 2027</h3><p>Schedine aggiornabili durante la giornata, anteprima dei prossimi giorni, controllo degli orari e recupero dei tentativi falliti.</p>
+<p>Archivio delle prime pubblicazioni, varianti e ricostruzioni separate. Performance con filtri, calibrazione, errori e verifica mensile dei pesi del modello.</p>
+<p>Ultime dieci gare, confronto delle quote, stato delle fonti e verifica della pubblicazione.</p></details></footer></main>
 <dialog id="sheet"><header><h2 id="match"></h2><button aria-label="Chiudi" id="close">✕</button></header><div id="detail"></div></dialog>
-<script src="assets/model.js?v=review5"></script><script src="assets/tickets.js?v=review5"></script><script src="assets/insights.js?v=review5"></script><script src="assets/history.js?v=review5"></script><script src="assets/review.js?v=review5"></script><script src="assets/board.js?v=review5"></script></body></html>
+<script src="assets/model.js?v=adaptive20"></script><script src="assets/tickets.js?v=adaptive20"></script><script src="assets/insights.js?v=adaptive20"></script><script src="assets/history.js?v=adaptive20"></script><script src="assets/review.js?v=adaptive20"></script><script src="assets/performance.js?v=adaptive20"></script><script src="assets/board.js?v=adaptive20"></script></body></html>

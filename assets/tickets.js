@@ -78,16 +78,44 @@ function rationale(f,m){
  return 'Esito in '+home+'/'+a.venue+' gare interne e '+away+'/'+b.venue+' trasferte. Ultime 5 · '+a.recentHits[m.name]+'/5 e '+b.recentHits[m.name]+'/5.<br>Gol stimati '+rates.map(num).join(' – ')+'.<br>'+trend+'.<br>'+esc(m.notes.join(' · ')||lineupStatus(f.model.context))+'<br>'+risk+'. Rischio di errore '+pct(1-m.p)
 
 }
+function previewSlips(){
+ if(!data)return ''
+ const dates=Array.from(new Set(all.filter(f=>f.date>day&&f.date<=shift(today(),3)&&openGame(f)&&data.prices?.[key(f)]).map(f=>f.date))).sort()
+ for(const date of dates){
+   const games=all.filter(f=>f.date===date&&openGame(f)).map(f=>{
+     const model=estimate(f,data)
+     return {...f,model,...(model?select(model,historyOf(f),'Tutti'):{})}
+   })
+   const {best,count}=buildSlips(games,'Tutti',false,new Set())
+   if(!Object.keys(best).length)continue
+   return '<section class="panel preview"><div class="tag">Prossima giornata disponibile</div><h2>'+fmt(date,{weekday:'long',day:'numeric',month:'long'})+'</h2><small>'+count+' gare idonee · tutti i mercati e campionati</small><div class="choices">'+targets.map(t=>'<button data-next="'+date+'" data-goal="'+t+'" '+(best[t]?'':'disabled')+'>Quota '+t+'<strong>'+(best[t]?num(best[t].total):'—')+'</strong></button>').join('')+'</div><p>Anteprima separata. Quote ed esiti proposti possono cambiare prima della gara.</p></section>'
+ }
+ return ''
+}
 function ticketView(){
+ if(day<today())return '<section class="panel"><h2>Giornata conclusa · '+fmt(day)+'</h2><p>Le proposte storiche conservano le quote di allora.</p><button data-archive="'+day+'">Apri archivio del giorno →</button></section>'
+
  const {best,ceiling,count}=buildSlips(rows,$('market').value,averageOnly,discarded)
  const slip=best[selectedTarget]
- let html='<div class="row"><div class="tag">Schedine consigliate</div><small>'+fmt(day)+' · '+count+' gare utili</small></div>'
+ let html='<div class="row"><div class="tag">Schedine consigliate</div><small>'+fmt(day)+' · '+count+(count===1?' gara utile':' gare utili')+'</small></div>'
  html+='<div class="targets">'+targets.map(t=>'<button data-target="'+t+'" aria-pressed="'+(t===selectedTarget)+'"><small>Quota</small><strong>'+t+'</strong><span>'+(best[t]?num(best[t].total):'—')+'</span></button>').join('')+'</div>'
  html+='<div class="switches"><button data-mode="auto" aria-pressed="'+!averageOnly+'">Tutte le fonti</button><button data-mode="manual" aria-pressed="'+averageOnly+'">Solo medie</button></div>'
  if(!slip){
+   if(!Object.keys(best).length)html+=previewSlips()
+   if(count<2){
+     const idx=rows.findIndex(f=>openGame(f)&&f.top?.fresh&&!f.top.blocked&&!f.top.mismatch&&!discarded.has(legId(f,f.top))&&(!averageOnly||f.top.source==='Football-Data')&&select(f.model,historyOf(f),'Tutti').top?.name===f.top.name)
+     const f=rows[idx]
+     if(f&&count===1)html+='<section class="panel"><div class="tag">Singola · '+fmt(day)+' · '+f.time+'</div><h3>'+name(f)+'</h3><button data-open="'+idx+'" class="row wide"><span>'+esc(f.top.name)+' · '+pct(f.top.p)+'</span><b>'+legPrice(f.top.price)+' ↗</b></button><p>'+esc(f.top.source)+' · '+localClock(f.top.series.at(-1).time)+' · Servono due gare distinte per una multipla.</p></section>'
+   }
    const next=all.find(f=>f.date>day&&f.time&&($('league').value==='Tutti'||f.league===$('league').value)&&openGame(f))
    html+='<section class="panel"><h2>Quota '+selectedTarget+' non disponibile</h2><p>'+(averageOnly?'Servono almeno due partite con medie Football-Data aggiornate. ':'')+''+(count<2?'Restano meno di due gare idonee.':ceiling<selectedTarget*.95?'Anche combinando le quote più alte ammesse si arriva solo a '+num(ceiling)+'.':'Nessuna combinazione entro il 5% con questi filtri e i limiti di ripetizione.')+'</p><div class="row">'+(averageOnly?'<button data-tab="2">Vedi quote</button>':'<button data-clear="1">Tutti i mercati e campionati</button>')+(next?'<button data-day="'+next.date+'">'+fmt(next.date)+' →</button>':'')+'</div></section>'
  }else{
+   const saved=data?.bulletin?.[day],original=saved?.slips[selectedTarget]
+   const confirmed=original?.length===slip.legs.length&&slip.legs.every(l=>{
+     const f=rows[l.i],m=f.picks[l.j]
+     return original.some(x=>x.id===key(f)&&x.time===f.time&&x.market===m.name&&x.q===l.q&&x.seen===m.series.at(-1).time)
+   })
+   html+='<p>'+(confirmed?'Bollettino del '+localClock(saved.at)+' · quote e orari ricontrollati':'Combinazione ricalcolata sui dati disponibili')+'</p>'
    const averages=slip.legs.filter(l=>l.avg).length
    const source=averages===slip.legs.length?'Prodotto medie':averages?'Fonti miste':'Confronto indicativo'
    const product=slip.legs.reduce((p,l)=>p*l.p,1)
@@ -108,6 +136,10 @@ function ticketView(){
  return '<div class="ticketWrap">'+html+'</div>'
 }
 function ticketClick(d){
+ if(d.next){
+   day=d.next;selectedTarget=+d.goal;averageOnly=false;discarded.clear()
+   $('league').selectedIndex=$('market').selectedIndex=0;render();scrollTo(0,0)
+ }
  if(d.target){selectedTarget=Number(d.target);render()}
  if(d.mode){averageOnly=d.mode==='manual';render()}
  if(d.clear){$('league').selectedIndex=$('market').selectedIndex=0;render()}

@@ -6,25 +6,35 @@ function stampText(t){
  return t.length===10?fmt(t)+' · ora non indicata':localClock(t)
 }
 function reviewMenu(){
- return '<div class="review">'+[[1,'Pronostici'],[5,'Esperti'],[6,'Storico']].map(([n,label])=>
+ return '<div class="review">'+[[1,'Pronostici'],[5,'Esperti'],[6,'Archivio'],[7,'Performance']].map(([n,label])=>
  '<button data-tab="'+n+'" aria-pressed="'+(view===n)+'">'+label+'</button>').join('')+'</div>'
 }
 function diagnostics(){
  const active=rows.filter(openGame)
- if(!active.length)return ''
+
  const quotes=active.flatMap(f=>f.picks||[]).filter(m=>m.price)
  const valid=quotes.filter(m=>m.fresh).length
  const last=Math.max(...quotes.map(m=>m.series.at(-1).time))
  const warnings=active.filter(f=>f.model?.pending).length
  const n=active.filter(f=>f.model?.context.teams.every(t=>t.confirmed)).length
  const msg=quotes.length?(valid?'Quote valide '+valid+' su '+quotes.length:'Quote scadute')+' · ultima lettura '+localClock(last):'Quote non rilevate'
- return '<section class="health"><b class="'+(valid?'accent':'warn')+'">'+msg+'</b>'+
- '<p>Distinte complete '+n+'/'+active.length+' · Gare con pareri '+active.filter(f=>tips[key(f)]?.length).length+'/'+active.length+'</p>'+
- (warnings?'<p class="warn">'+warnings+' gare in attesa di statistiche aggiornate.</p>':'')+
- (!valid?'<p>Schedine sospese. Le stime restano consultabili nelle schede delle partite.</p>':'')+
- '<details><summary>Stato delle fonti</summary><p>Calendario '+localClock(calendar.generated_at)+' · '+(data?.checked?'Controllo dati '+localClock(data.checked):'Ultimo controllo aggregato non disponibile')+'</p>'+
+ const report=data?.bulletin?.[day],audit=data?.audit
+ const line=(k,v)=>'<div class="stateLine"><span>'+k+'</span><span>'+esc(v)+'</span></div>'
+ const errors=[loadError,...(data?.issues||[])].filter(Boolean)
+ const stats=active.filter(f=>f.model&&!f.model.pending).length
+ return '<details class="health"><summary>Stato sistema · <b class="'+(valid?'accent':'warn')+'">'+(active.length?(valid?valid+' quote recenti':'Quote assenti o scadute'):'Nessuna gara aperta')+'</b>'+(errors.length?' · ⚠ '+errors.length:'')+'</summary>'+
+ line('Calendario',localClock(calendar.generated_at)+' · '+active.length+' aperte')+
+ line('Statistiche',stats+'/'+active.length+' utilizzabili'+(data?.lastStats?' · '+localClock(data.lastStats):''))+
+ line('Quote',msg)+line('Distinte complete',n+'/'+active.length)+line('Pareri',active.filter(f=>tips[key(f)]?.length).length+' gare')+
+ line('Schedine al salvataggio',report?Object.keys(report.slips).length+'/4 · '+localClock(report.at):'Nessun bollettino')+
+ line('Risultati precedenti',audit?audit.unresolved+' da definire':'Verifica assente')+
+ line('Registro errori',audit?audit.misses+' errori distinti · '+localClock(audit.at):'Da aggiornare')+
+ line('Ultimo ciclo senza avvisi',data?.lastSuccess?localClock(data.lastSuccess):'Non registrato')+
+ line('Ultimo salvataggio',data?.checked?localClock(data.checked):'Non disponibile')+
+ (warnings?'<p>'+warnings+' gare in attesa di statistiche.</p>':'')+
+ errors.map(t=>'<p class="warn">'+esc(t)+'</p>').join('')+
  [...new Set(active.map(f=>f.league))].map(l=>'<p>'+esc(l)+' · Statistiche fino al '+(data?.leagues[l]?.through?fmt(data.leagues[l].through):'—')+'</p>').join('')+
- '<p>Le quote durano 12 ore dalla lettura. Il pulsante ↻ ricarica i dati pubblicati. Gli aggiornamenti delle fonti possono arrivare in ritardo.</p></details></section>'
+ '<p>La vista rivalida orari e quote a ogni apertura. I filtri e la scadenza a 12 ore possono ridurre il numero di schedine. ↻ rilegge i dati pubblicati.</p></details>'
 }
 function scoreLine(s){
  return s.n?s.w+'/'+s.n+' centrate · '+pct(s.w/s.n)+(s.roi==null?' · rendimento n.d.':' · ROI '+signed(s.roi)+'% su '+s.priced):'Nessun esito concluso'
@@ -40,6 +50,7 @@ function expertCard(f,m){
    return '<div class="expert"><div class="row"><strong>'+esc(t.author)+'</strong><a target="_blank" rel="noopener noreferrer" href="'+esc(t.url)+'">'+esc(t.source)+' ↗</a></div>'+
    '<small>'+stampText(t.published)+'</small>'+
    (market?'<p><b>'+esc(market)+'</b> · '+(t.q?'quota pubblicata '+num(t.q):'quota singola non indicata')+'</p>':'')+
+   (t.note?'<p>'+esc(t.note)+'</p>':'')+
    (t.score?'<p>Risultato previsto '+t.score.join('–')+' · escluso dai voti</p>':'')+
    (verdict?'<b class="'+(status.yes?'accent':'warn')+'">'+verdict+' su '+esc(m.name)+'</b>':'')+
    (pick?'<p>Modello '+pct(pick.p)+(pick.price?' · '+(pick.fresh?'quota':'scaduta')+' '+num(pick.price):'')+(pick.mismatch?' · Scarto oltre 10 punti':'')+(pick.blocked?' · Solo analisi':'')+'</p>':'')+
@@ -48,33 +59,11 @@ function expertCard(f,m){
 }
 function expertView(){
  const games=rows.filter(f=>tips[key(f)]?.length)
- return '<section class="health"><b>Parere degli esperti · '+games.length+' gare</b><p>Contano solo le giocate esplicite sullo stesso esito o su esiti incompatibili. Il risultato previsto resta separato. DNB indica il rimborso in caso di pareggio. Le quote si riferiscono alla pubblicazione.</p></section>'+
+ return '<section class="health"><b>Parere degli esperti · '+games.length+(games.length===1?' gara':' gare')+'</b><p>Contano solo le giocate esplicite sullo stesso esito o su esiti incompatibili. Il risultato previsto resta separato. DNB indica il rimborso in caso di pareggio. Le quote si riferiscono alla pubblicazione. Verifichiamo dominio, firma, data e incontro. Lo storico copre solo i pareri raccolti qui. Un campione ridotto non consente di giudicare l’autore.</p></section>'+
  (games.length?'<div class="grid">'+games.map(f=>{
    const i=rows.indexOf(f),m=f.top
    return '<article><div class="tag">'+esc(f.league)+' · '+(f.done?f.score:f.time||'—')+'</div><h3>'+name(f)+'</h3>'+
    (m?'<p>App · '+esc(m.name)+' '+pct(m.p)+voteText(m.vote)+'</p>':'')+
    expertCard(f,m)+(f.model?'<button class="wide" data-open="'+i+'">Confronta mercati</button>':'')+'</article>'
  }).join('')+'</div>':'<p>Nessun parere disponibile per questa data e questo campionato.</p>')
-}
-function historyView(){
- const list=records.filter(x=>x.category===historyType)
- const stats=summaryOf(list)
- function groups(label,fn){
-   const map=new Map()
-   for(const r of list){
-     const key=fn(r)
-     if(!key)continue
-     if(!map.has(key))map.set(key,[])
-     map.get(key).push(r)
-   }
-   return '<details class="panel"><summary>'+label+'</summary>'+[...map].map(([k,g])=>'<p><b>'+esc(k)+'</b><br>'+scoreLine(summaryOf(g))+'</p>').join('')+'</details>'
- }
- return '<div class="ticketWrap"><div class="review">'+['Schedine','Singole','Esperti'].map(t=>'<button data-hist="'+t+'" aria-pressed="'+(historyType===t)+'">'+t+'</button>').join('')+'</div>'+
- '<section class="health"><div class="tag">Stagione 2026/27 · tutti i campionati</div><h3>'+scoreLine(stats)+'</h3><p>'+list.filter(x=>x.status==='In attesa').length+' in attesa · '+list.filter(x=>x.status==='Rimborsata').length+' rimborsate</p>'+
- '<p>ROI simulato con una unità per proposta conclusa con quota. I rimborsi sono esclusi. Le ricostruzioni precedenti al nuovo modello sono indicate. La prima selezione giornaliera registrata può differire dalle proposte aggiornate.</p></section>'+
- groups(historyType==='Esperti'?'Per autore':historyType==='Singole'?'Per mercato':'Per obiettivo',r=>r.label)+
- (historyType==='Esperti'?groups('Per mercato',r=>r.legs[0].market):'')+
- groups('Per fascia di quota',r=>r.q==null?null:r.q<1.5?'Meno di 1,50':r.q<2?'1,50 – 1,99':r.q<4?'2,00 – 3,99':r.q<10?'4,00 – 9,99':'Da 10,00')+
- list.map(r=>'<details class="panel"><summary><small>'+fmt(r.legs[0].id.slice(0,10))+' · '+esc(r.label)+(r.q?' @ '+num(r.q):'')+'</small><br><span class="'+(r.status==='Vinta'?'accent':r.status==='Persa'?'warn':'')+'">'+r.status+'</span>'+(r.replay?' · Ricostruzione':'')+'</summary><small>'+stampText(r.at)+'</small>'+
- r.legs.map(l=>'<p>'+esc(l.id.split('|').slice(2).join(' – '))+' · <b>'+(l.g?l.g.join('–'):'in attesa')+'</b><br>'+esc(l.market)+(l.q?' @ '+num(l.q):'')+' · '+(l.ok==null?'—':l.ok==='refund'?'Rimborso':l.ok?'Presa':'Persa')+'</p>').join('')+'</details>').join('')+'</div>'
 }
