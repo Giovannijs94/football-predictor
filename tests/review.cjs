@@ -29,3 +29,9 @@ assert.ok(select(model,old,'Goal').picks.find(m=>m.name==='Goal').blocked)
 const now=Date.now(),data={prices:{A:{'1':[{price:2,time:now,source:'Football-Data'}]}}}
 prepareData(data,{observed:{A:{at:new Date(now-300000).toISOString(),values:{'1':3}}}},[])
 assert.equal(data.prices.A['1'].length,1)
+const joint=[{market:'1 + Under 3,5'}]
+assert.equal(opinions(joint,'X2').no,1)
+assert.equal(opinions(joint,'Over 3,5').no,1)
+assert.equal(opinions(joint,'1').yes,0)
+assert.equal(opinions(joint,'Over 1,5').ratio,null)
+assert.equal(opinions(joint,'1 + Under 3,5').yes,1)

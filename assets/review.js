@@ -39,6 +39,14 @@ function diagnostics(){
 function scoreLine(s){
  return s.n?s.w+'/'+s.n+' centrate · '+pct(s.w/s.n)+(s.roi==null?' · rendimento n.d.':' · ROI '+signed(s.roi)+'% su '+s.priced):'Nessun esito concluso'
 }
+function expertCombo(market,model){
+ if(!model||!/^([12]) \+ Under 3,5$/.test(market))return ''
+ const [h,a]=model.rates.map(poisson)
+ let chance=0
+ for(let x=0;x<=3;x++)for(let y=0;y<=3-x;y++)
+   if(market[0]==='1'?x>y:y>x)chance+=h[x]*a[y]
+ return '<p>Modello sulla stessa combinazione · '+pct(chance)+' · solo confronto</p>'
+}
 function expertCard(f,m){
  const list=tips[key(f)]||[]
  if(!list.length)return '<p>Nessun parere verificato per questa gara.</p>'
@@ -50,6 +58,7 @@ function expertCard(f,m){
    return '<div class="expert"><div class="row"><strong>'+esc(t.author)+'</strong><a target="_blank" rel="noopener noreferrer" href="'+esc(t.url)+'">'+esc(t.source)+' ↗</a></div>'+
    '<small>'+stampText(t.published)+'</small>'+
    (market?'<p><b>'+esc(market)+'</b> · '+(t.q?'quota pubblicata '+num(t.q):'quota singola non indicata')+'</p>':'')+
+   expertCombo(market,f.model)+
    (t.note?'<p>'+esc(t.note)+'</p>':'')+
    (t.score?'<p>Risultato previsto '+t.score.join('–')+' · escluso dai voti</p>':'')+
    (verdict?'<b class="'+(status.yes?'accent':'warn')+'">'+verdict+' su '+esc(m.name)+'</b>':'')+
@@ -59,7 +68,7 @@ function expertCard(f,m){
 }
 function expertView(){
  const games=rows.filter(f=>tips[key(f)]?.length)
- return '<section class="health"><b>Parere degli esperti · '+games.length+(games.length===1?' gara':' gare')+'</b><p>Contano solo le giocate esplicite sullo stesso esito o su esiti incompatibili. Il risultato previsto resta separato. DNB indica il rimborso in caso di pareggio. Le quote si riferiscono alla pubblicazione. Verifichiamo dominio, firma, data e incontro. Lo storico copre solo i pareri raccolti qui. Un campione ridotto non consente di giudicare l’autore.</p></section>'+
+ return '<section class="health"><b>Parere degli esperti · '+games.length+(games.length===1?' gara':' gare')+'</b><p>Contano solo le giocate esplicite sullo stesso esito o su esiti incompatibili. Una combinazione contraria conta una sola volta. Il risultato previsto resta separato. DNB indica il rimborso in caso di pareggio. Le quote si riferiscono alla pubblicazione. Verifichiamo dominio, firma, data e incontro. Lo storico copre solo i pareri raccolti qui. Un campione ridotto non consente di giudicare l’autore.</p></section>'+
  (games.length?'<div class="grid">'+games.map(f=>{
    const i=rows.indexOf(f),m=f.top
    return '<article><div class="tag">'+esc(f.league)+' · '+(f.done?f.score:f.time||'—')+'</div><h3>'+name(f)+'</h3>'+

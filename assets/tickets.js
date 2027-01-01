@@ -101,14 +101,17 @@ function ticketView(){
  html+='<div class="targets">'+targets.map(t=>'<button data-target="'+t+'" aria-pressed="'+(t===selectedTarget)+'"><small>Quota</small><strong>'+t+'</strong><span>'+(best[t]?num(best[t].total):'—')+'</span></button>').join('')+'</div>'
  html+='<div class="switches"><button data-mode="auto" aria-pressed="'+!averageOnly+'">Tutte le fonti</button><button data-mode="manual" aria-pressed="'+averageOnly+'">Solo medie</button></div>'
  if(!slip){
-   if(!Object.keys(best).length)html+=previewSlips()
+   if(!Object.keys(best).length){
+     if(count<2)html+='<p>Per il '+fmt(day)+' servono almeno due partite idonee. Nessuna multipla disponibile con questi filtri.</p>'
+     html+=previewSlips()
+   }
    if(count<2){
      const idx=rows.findIndex(f=>openGame(f)&&f.top?.fresh&&!f.top.blocked&&!f.top.mismatch&&!discarded.has(legId(f,f.top))&&(!averageOnly||f.top.source==='Football-Data')&&select(f.model,historyOf(f),'Tutti').top?.name===f.top.name)
      const f=rows[idx]
-     if(f&&count===1)html+='<section class="panel"><div class="tag">Singola · '+fmt(day)+' · '+f.time+'</div><h3>'+name(f)+'</h3><button data-open="'+idx+'" class="row wide"><span>'+esc(f.top.name)+' · '+pct(f.top.p)+'</span><b>'+legPrice(f.top.price)+' ↗</b></button><p>'+esc(f.top.source)+' · '+localClock(f.top.series.at(-1).time)+' · Servono due gare distinte per una multipla.</p></section>'
+     if(f&&count===1)html+='<section class="panel"><div class="tag">Singola · '+fmt(day)+' · '+f.time+'</div><h3>'+name(f)+'</h3><button data-open="'+idx+'" class="row wide"><span>'+esc(f.top.name)+' · '+pct(f.top.p)+'</span><b>'+legPrice(f.top.price)+' ↗</b></button><p>'+esc(f.top.source)+' · '+localClock(f.top.series.at(-1).time)+'</p></section>'
    }
    const next=all.find(f=>f.date>day&&f.time&&($('league').value==='Tutti'||f.league===$('league').value)&&openGame(f))
-   html+='<section class="panel"><h2>Quota '+selectedTarget+' non disponibile</h2><p>'+(averageOnly?'Servono almeno due partite con medie Football-Data aggiornate. ':'')+''+(count<2?'Restano meno di due gare idonee.':ceiling<selectedTarget*.95?'Anche combinando le quote più alte ammesse si arriva solo a '+num(ceiling)+'.':'Nessuna combinazione entro il 5% con questi filtri e i limiti di ripetizione.')+'</p><div class="row">'+(averageOnly?'<button data-tab="2">Vedi quote</button>':'<button data-clear="1">Tutti i mercati e campionati</button>')+(next?'<button data-day="'+next.date+'">'+fmt(next.date)+' →</button>':'')+'</div></section>'
+   if(count>=2||averageOnly||$('league').value!=='Tutti'||$('market').value!=='Tutti'||!html.includes('data-next='))html+='<section class="panel"><h2>Quota '+selectedTarget+' non disponibile</h2><p>'+(averageOnly?'Servono almeno due partite con medie Football-Data aggiornate. ':'')+''+(count<2?'Restano meno di due gare idonee.':ceiling<selectedTarget*.95?'Anche combinando le quote più alte ammesse si arriva solo a '+num(ceiling)+'.':'Nessuna combinazione entro il 5% con questi filtri e i limiti di ripetizione.')+'</p><div class="row">'+(averageOnly?'<button data-tab="2">Vedi quote</button>':'<button data-clear="1">Tutti i mercati e campionati</button>')+(next?'<button data-day="'+next.date+'">'+fmt(next.date)+' →</button>':'')+'</div></section>'
  }else{
    const saved=data?.bulletin?.[day],original=saved?.slips[selectedTarget]
    const confirmed=original?.length===slip.legs.length&&slip.legs.every(l=>{

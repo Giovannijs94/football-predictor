@@ -75,6 +75,7 @@ function comparisonPanel(){
  return '<section class="panel compare"><div class="tag">Backtest · otto campionati</div><h2>Modello base e candidato</h2>'+
  '<p>Esperimento del '+fmt(t.month)+' · '+t.training+' gare di addestramento, '+t.validation+' di validazione e '+t.test+' di test dal '+fmt(t.testFrom)+' al '+fmt(shift(t.month,-1))+'. Intervallo indipendente dai filtri dello storico.</p>'+
  '<div class="kpis">'+[['Base',t.baseline],['Candidato',t.trial],['In uso',t.deployed]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+dec(v)+'</strong></div>').join('')+'</div>'+
+ '<p>Validazione · '+dec(t.validationBase)+' → '+dec(t.validationNew)+'. Per cambiare pesi chiediamo una riduzione superiore a 0,001 e un campione minimo.</p>'+
  '<p>Brier medio su 1, X, 2, Over 2,5 e Goal. Più basso è meglio. Questo test misura le probabilità, non i profitti. '+(Object.values(t.leagues).some(l=>l.index)?'Pesi aggiornati dove la validazione lo consente.':'La validazione non giustifica nuovi pesi. Versione base mantenuta.')+'</p>'+
  '<details><summary>Dettaglio per campionato</summary><p>Base → candidato · campione di test · pesi in uso</p>'+Object.entries(t.leagues).map(([k,l])=>'<p><b>'+esc(k)+'</b> · '+l.n+' gare<br>'+dec(l.old)+' → '+dec(l.trial)+' · '+(l.index?'profilo '+l.index:'base')+'</p>').join('')+'<p>La selezione usa solo gare precedenti alla giornata simulata. Il test finale non decide la promozione. Quote, formazioni e notizie storiche incomplete sono escluse dal test.</p></details></section>'
 }
@@ -91,6 +92,7 @@ function performanceView(){
  '<div class="kpis"><div><small>Schedine vinte</small><strong class="good">'+t.w+'</strong></div><div><small>Perse</small><strong class="bad">'+(t.n-t.w)+'</strong></div><div><small>ROI schedine</small><strong>'+(t.roi==null?'—':signed(t.roi)+'%')+'</strong></div></div><p>'+slips.length+' schedine · '+t.priced+' con quota valutate. ROI simulato a puntata unitaria. I campioni piccoli sono poco indicativi.</p></section>'+
  btns(['Singole','Schedine'],metric,'metric')+btns(['Giorno','Settimana','Mese'],periodMode,'unit')+
  '<p>'+scoreLine(summaryOf(chosen))+' · '+(metric==='Singole'?'Incluse le analisi manuali con un esito univoco.':'Le multiple con gare di campionati diversi sono classificate come miste.')+'</p>'+
+ (!summaryOf(chosen).n?'<section class="health">Ancora nessun esito concluso per questo intervallo.</section>':'')+
  '<div class="grid">'+groupsPanel('Andamento'+(periodMode==='Settimana'?' · dal lunedì':''),chosen,r=>interval(r.date),true)+
  groupsPanel('Campionati',chosen,r=>{const leagues=[...new Set(r.legs.map(l=>l.id.split('|')[1]))];return leagues.length===1?leagues[0]:'Misti'})+
  groupsPanel(metric==='Singole'?'Mercati':'Obiettivi',chosen,r=>r.label)+groupsPanel('Fasce di quota',chosen,r=>priceBand(r.q))+

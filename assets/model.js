@@ -353,7 +353,9 @@ function opinions(tips,name){
  let yes=0,no=0
  for(const t of tips||[]){
    if(t.market===name)yes++
-   else if(other.includes(t.market))no++
+   // One incompatible condition rules out the entire combination.
+   // Shared conditions alone do not count as a vote for a different market.
+   else if(t.market?.split(' + ').some(part=>other.includes(part)))no++
  }
  return {yes,no,ratio:yes+no?yes/(yes+no):null}
 }
