@@ -324,6 +324,80 @@
         "published": "2026-12-31",
         "url": "https://www.sportinglife.com/football/news/jake-osgathorpes-premier-league-tips-and-super-6-predictions-2627-friday-matchday-19/236341"
       }
+    ],
+    "2027-01-02|Premier League|Arsenal|Ipswich": [
+      {
+        "source": "Racing Post",
+        "author": "Jack Ogalbe",
+        "market": "1 + Under 3,5",
+        "published": "2027-01-01",
+        "url": "https://www.racingpost.com/sport/football-tips/premier-league/premier-league-predictions-betting-odds-and-tips-for-gameweek-19-aFtpz5c4hbjt/"
+      },
+      {
+        "source": "Sporting Life",
+        "author": "Jake Osgathorpe",
+        "score": [
+          2,
+          0
+        ],
+        "published": "2027-01-02",
+        "url": "https://www.sportinglife.com/football/news/jake-osgathorpes-premier-league-tips-and-super-6-predictions-2627-saturday-matchday-19/236342"
+      }
+    ],
+    "2027-01-02|Premier League|Brentford|Crystal Palace": [
+      {
+        "source": "Racing Post",
+        "author": "Jack Ogalbe",
+        "market": "1 + Goal",
+        "published": "2027-01-01",
+        "url": "https://www.racingpost.com/sport/football-tips/premier-league/premier-league-predictions-betting-odds-and-tips-for-gameweek-19-aFtpz5c4hbjt/"
+      },
+      {
+        "source": "Sporting Life",
+        "author": "Jake Osgathorpe",
+        "score": [
+          3,
+          2
+        ],
+        "published": "2027-01-02",
+        "url": "https://www.sportinglife.com/football/news/jake-osgathorpes-premier-league-tips-and-super-6-predictions-2627-saturday-matchday-19/236342"
+      }
+    ],
+    "2027-01-02|Premier League|Liverpool|Coventry": [
+      {
+        "source": "Racing Post",
+        "author": "Jack Ogalbe",
+        "market": "1 + Goal",
+        "published": "2027-01-01",
+        "url": "https://www.racingpost.com/sport/football-tips/premier-league/premier-league-predictions-betting-odds-and-tips-for-gameweek-19-aFtpz5c4hbjt/"
+      }
+    ],
+    "2027-01-02|Premier League|Nott'm Forest|Fulham": [
+      {
+        "source": "Racing Post",
+        "author": "Tom Hill",
+        "market": "1",
+        "published": "2027-01-01",
+        "url": "https://www.racingpost.com/sport/football-tips/premier-league/premier-league-predictions-betting-odds-and-tips-for-gameweek-19-aFtpz5c4hbjt/"
+      }
+    ],
+    "2027-01-02|Premier League|Sunderland|Hull": [
+      {
+        "source": "Racing Post",
+        "author": "Tom Hill",
+        "market": "1",
+        "published": "2027-01-01",
+        "url": "https://www.racingpost.com/sport/football-tips/premier-league/premier-league-predictions-betting-odds-and-tips-for-gameweek-19-aFtpz5c4hbjt/"
+      }
+    ],
+    "2027-01-02|Premier League|Bournemouth|Aston Villa": [
+      {
+        "source": "Racing Post",
+        "author": "Aaron Ashley",
+        "market": "2 DNB",
+        "published": "2027-01-01",
+        "url": "https://www.racingpost.com/sport/football-tips/premier-league/bournemouth-vs-aston-villa-predictions-team-news-odds-betting-tips-bet-builder-aAr0A8m6aNZa/"
+      }
     ]
   },
   "archive": {

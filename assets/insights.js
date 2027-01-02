@@ -65,6 +65,7 @@ function movementPanel(m){
  return '<div class="row"><b class="'+(m.drop?'accent':m.warning?'warn':'')+'">'+trendLabel(m)+'</b><small>'+m.series.length+' letture · max 24 h</small></div>'+trend+
  '<p>'+movement(m)+(m.shift==null?'':' · '+signed(100*m.shift)+' punti di probabilità '+(m.normalized?'al netto del margine':'implicita lorda'))+'</p>'+
  '<p>Rilevazione '+localClock(sample.time)+' · Implicita lorda '+pct(1/m.price)+' · Modello '+pct(m.p)+'</p>'+
+ (sample.providers?proofLine(comparisonProof(sample,sample.kick)):'')+
  (sample.n?'<p>Campione di '+sample.n+' bookmaker · media '+legPrice(sample.mean)+' · mediana '+legPrice(sample.median)+' · intervallo '+legPrice(sample.low)+'–'+legPrice(sample.high)+'. La media generale della fonte può coprire più operatori.</p>':'<p>Mediana indisponibile per questa rilevazione.</p>')+
  (m.consensus!=null?'<p>Mercato senza margine '+pct(m.consensus)+' · Modello '+pct(m.p)+'</p>':'')+
  '<p>'+direction+' Il prezzo non indica il numero di puntate.</p><details><summary>Storico rilevazioni</summary>'+[...m.series].reverse().map(q=>'<div class="line"><small>'+localClock(q.time)+'</small><b>'+legPrice(q.price)+'</b></div>').join('')+'</details>'

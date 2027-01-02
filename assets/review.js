@@ -26,7 +26,9 @@ function diagnostics(){
  line('Calendario',localClock(calendar.generated_at)+' · '+active.length+' aperte')+
  line('Statistiche',stats+'/'+active.length+' utilizzabili'+(data?.lastStats?' · '+localClock(data.lastStats):''))+
  line('Quote',msg)+line('Distinte complete',n+'/'+active.length)+line('Pareri',active.filter(f=>tips[key(f)]?.length).length+' gare')+
- line('Schedine al salvataggio',report?Object.keys(report.slips).length+'/4 · '+localClock(report.at):'Nessun bollettino')+
+ line('Schedine al salvataggio',report?Object.keys(report.slips).length+'/'+targets.length+' · '+localClock(report.at):'Nessun bollettino')+
+ (report?.forty?line('Quota 40 al salvataggio',report.slips[40]?report.slips[40].length+' partite · alto rischio':report.forty.eligible+' idonee · nessuna combinazione'):'')+
+ (audit?.targets?.[40]?line('Archivio Quota 40',audit.targets[40].published+' pubblicate · '+audit.targets[40].settledLegs+' eventi definiti'):'')+
  line('Risultati precedenti',audit?audit.unresolved+' da definire':'Verifica assente')+
  line('Registro errori',audit?audit.misses+' errori distinti · '+localClock(audit.at):'Da aggiornare')+
  line('Ultimo ciclo senza avvisi',data?.lastSuccess?localClock(data.lastSuccess):'Non registrato')+
@@ -40,11 +42,11 @@ function scoreLine(s){
  return s.n?s.w+'/'+s.n+' centrate · '+pct(s.w/s.n)+(s.roi==null?' · rendimento n.d.':' · ROI '+signed(s.roi)+'% su '+s.priced):'Nessun esito concluso'
 }
 function expertCombo(market,model){
- if(!model||!/^([12]) \+ Under 3,5$/.test(market))return ''
+ if(!model||!/^([12]) \+ (Under 3,5|Goal)$/.test(market))return ''
  const [h,a]=model.rates.map(poisson)
  let chance=0
- for(let x=0;x<=3;x++)for(let y=0;y<=3-x;y++)
-   if(market[0]==='1'?x>y:y>x)chance+=h[x]*a[y]
+ for(let x=0;x<h.length;x++)for(let y=0;y<a.length;y++)
+   if(outcome(market,[x,y]))chance+=h[x]*a[y]
  return '<p>Modello sulla stessa combinazione · '+pct(chance)+' · solo confronto</p>'
 }
 function expertCard(f,m){

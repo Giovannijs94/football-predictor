@@ -165,7 +165,8 @@ function estimate(f,d){
  const lead=(Date.parse(f.date+'T'+f.time+'Z')-Date.parse(localNow+'Z'))/60000
  const late=lead>=0&&lead<=30&&context.teams.some(t=>!t.confirmed)
  const pending=[f.home,f.away].some((club,i)=>(d.latest?.[f.league+'|'+club]||'')>[a,b][i].last)
- return {a:home,b:away,rates,markets,original,weightIndex:l.weightIndex||0,prices,context,rest,tips,pending,kick:f.time,late,standings,nearby}
+ return {a:home,b:away,rates,markets,original,
+   statsAt:Date.parse(l.checked),fortyAdjustment:d.fortyLearning?.adjustment,tipQuality:d.tipQuality,weightIndex:l.weightIndex||0,prices,context,rest,tips,pending,kick:f.time,late,standings,nearby}
 }
 function probabilities(rates,a,b){
  const [h,v]=rates.map(poisson)

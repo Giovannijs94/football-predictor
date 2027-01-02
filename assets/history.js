@@ -51,7 +51,7 @@ function outcome(m,[a,b]){
  if(m==='Goal'||m==='No Goal')return (a*b>0)===(m==='Goal')
  if(m==='Multigol 2–4')return a+b>=2&&a+b<=4
  if(m==='1 DNB'||m==='2 DNB')return w==='X'?'refund':w===m[0]
- if(m.includes(' + Under '))return m.split(' + ').every(k=>outcome(k,[a,b])===true)
+ if(/^[12] \+ (Under 3,5|Goal)$/.test(m))return m.split(' + ').every(k=>outcome(k,[a,b])===true)
  if(/^(Over|Under) [123],5$/.test(m))return (a+b>Number(m.split(' ')[1].replace(',','.')))===(m[0]==='O')
  return null
 }
@@ -161,4 +161,43 @@ function prepareData(d,manual,games){
  }
  d.latest={}
  for(const f of games)if(f.done)for(const t of [f.home,f.away])d.latest[f.league+'|'+t]=f.date
+}
+
+// Learn only from the first, prospectively archived Quota 40 selections. Monthly windows
+// are fixed before ranking. Never train on a rescore, a preview, a void or an unresolved game.
+function learnForty(history,asOf){
+ const month=asOf.slice(0,7)+'-01'
+ const boundary=n=>new Date(Date.parse(month)-n*86400000).toISOString().slice(0,10)
+ const valid=boundary(49),test=boundary(21),seen=new Set(),a=[],b=[],c=[]
+ for(const r of history){
+   if(r.replay||r.variant||r.category!=='Schedine'||r.label!=='Quota 40'||r.date>=month)continue
+   for(const l of r.legs){
+     const key=l.id+'|'+l.market
+     if(typeof l.ok!=='boolean'||!Number.isFinite(l.p)||seen.has(key))continue
+     seen.add(key)
+     const set=r.date<valid?a:r.date<test?b:c
+     set.push({k:l.market,error:Number(l.ok)-l.p})
+   }
+ }
+ const bins=new Map(),trial={}
+ for(const {k,error} of a){
+   if(!bins.has(k))bins.set(k,{sum:0,n:0})
+   const bin=bins.get(k);bin.sum+=error;bin.n++
+ }
+ for(const [k,v] of bins)if(v.n>=30)trial[k]=Math.max(-.04,Math.min(.04,v.sum/(v.n+60)))
+ const loss=(rows,delta={})=>rows.length?rows.reduce((s,v)=>s+(v.error-(delta[v.k]||0))**2,0)/rows.length:null
+ const promoted=a.length>=120&&b.length>=50&&loss(b,trial)<loss(b)-.001
+ return {month,training:a.length,validation:b.length,test:c.length,promoted,adjustment:promoted?trial:{},
+   validationBase:loss(b),validationNew:loss(b,trial),baseline:loss(c),candidate:loss(c,trial)}
+}
+
+function sourceHistory(history,asOf){
+ const author={}
+ for(const r of history){
+   if(r.category!=='Esperti'||r.date>=asOf||!['Vinta','Persa'].includes(r.status))continue
+   const k=r.legs[0].source+'|'+r.label
+   const x=author[k]??={n:0,w:0}
+   x.n++;x.w+=Number(r.status==='Vinta')
+ }
+ return author
 }

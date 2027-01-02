@@ -31,7 +31,7 @@ def probabilities(h,a):
     z=h+a
     return (win,draw,1-win-draw,1-math.exp(-z)*(1+z+z*z/2),(1-ph[0])*(1-pa[0]))
 
-def replay(rows):
+def replay(rows,wide=None):
     by=defaultdict(list)
     last={}
     scored=[0,0]
@@ -49,12 +49,22 @@ def replay(rows):
             labels=(h>a,h==a,h<a,h+a>2,h*a>0)
             count=min(len(by[t]) for t in clubs)
             scores=[]
+            extended=[]
+            enough=wide is not None and count>=10 and all(sum(g[0]==i for g in by[t])>=4 for i,t in enumerate(clubs))
             for w in GRID:
                 stats=[rates(by[t],i,w) for i,t in enumerate(clubs)]
                 alpha=count/(count+w[-1])
                 expected=[base[i]*(1-alpha+alpha*(stats[i][0]+stats[1-i][1])/sum(base)) for i in (0,1)]
                 pred=probabilities(*expected)
                 scores.append(sum((p-y)**2 for p,y in zip(pred,labels))/5)
+                if enough:
+                    one,x,two,over,goal=pred
+                    z=sum(expected)
+                    pmf=[math.exp(-z)*z**i/math.factorial(i) for i in range(5)]
+                    estimates=(*pred,one+x,two+x,one+two,1-goal,1-sum(pmf[:2]),sum(pmf[:4]),sum(pmf[2:]))
+                    actual=(*labels,h>=a,h<=a,h!=a,h*a==0,h+a>=2,h+a<=3,2<=h+a<=4)
+                    extended.append([(p-y)**2 for p,y in zip(estimates,actual)])
+            if enough:wide.append((d,extended))
             trace.append((d,scores))
         # Even the other games from the same day are invisible to predictions.
         for r in games:
@@ -99,4 +109,17 @@ def evaluate(traces,asof):
             candidate=candidate,old=loss(c,0),new=loss(c,idx),trial=loss(c,candidate))
     result['trial']=mean(challenger) if challenger else None
     result['deployed']=mean(applied) if applied else None
+    return result
+
+def experiment(inputs,asof):
+    """Use the same fitted profiles on an untouched, broader set of markets. No odds or ROI inferred."""
+    extra={league:[] for league in inputs}
+    result=evaluate({league:replay(rows,extra[league]) for league,rows in inputs.items()},asof)
+    keys=['1','X','2','Over 2,5','Goal','1X','X2','12','No Goal','Over 1,5','Under 3,5','Multigol 2–4']
+    test=[(scores[0],scores[result['leagues'][league]['index']]) for league,trace in extra.items()
+          for day,scores in trace if result['testFrom']<=day.isoformat()<result['month']]
+    markets={key:round(mean(used[i] for base,used in test),6) for i,key in enumerate(keys)} if test else {}
+    result['wideTest']={'n':len(test),'markets':markets,
+        'base':mean(mean(base) for base,used in test) if test else None,
+        'active':mean(mean(used) for base,used in test) if test else None}
     return result

@@ -31,3 +31,49 @@
 @media(max-width:420px){.review button{font-size:clamp(10px,3vw,12px);letter-spacing:-.25px}.kpis>div{padding:9px 5px}.kpis small{font-size:11px;min-height:30px}.kpis strong{font-size:clamp(14px,4.2vw,17px)}.periods{grid-template-columns:1fr 1fr}.preview button{padding:5px 1px}.preview button strong{font-size:16px}}
 @media(min-width:421px){.periods{grid-template-columns:repeat(4,1fr)}}
 .review button{min-width:0}.health summary{cursor:pointer}.dashboard select{width:auto}
+.targets,.preview .choices{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.targets button,.preview .choices button{min-width:0}
+.targets [data-target="40"]{border-color:#906449;color:#ffd69b}
+.targets [data-target="40"][aria-pressed=true]{background:#ffd096;color:#251a12}
+.targets [data-target="40"]:not([aria-pressed=true]) span{color:#ffd69b}
+.fortyTicket{border-color:#645043}
+.riskHead{background:linear-gradient(124deg,#392926,#192336 85%);padding:17px 19px;border-bottom:1px dashed #886044}
+.riskBadge{display:inline-block;border:1px solid #865931;background:#482f1d;color:#ffcd8b;border-radius:20px;padding:4px 11px;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:800}
+.riskHead p{color:#f0d7c6}.riskHead small{color:#c3cdd9}
+.qNumbers{display:grid;grid-template-columns:1fr 1fr;margin:18px 0 10px}
+.qNumbers>div+div{padding-left:16px;border-left:1px solid #ffffff29}
+.qNumbers strong{display:block;color:#ffcf95;font:750 clamp(28px,6.5vw,36px)/1.1 system-ui;letter-spacing:-1px;margin-top:3px}
+.qNumbers div:last-child strong{color:#fff}
+.prompt40{padding:0 16px;margin:12px 0}
+.fortyLeg{border-top:1px solid var(--line);margin:0 12px}
+.fortyLeg summary{list-style:none;display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:12px;padding:14px 2px}
+.fortyLeg summary::-webkit-details-marker{display:none}
+.step{font:650 12px system-ui;color:var(--mint);background:#103636;border-radius:8px;display:grid;place-items:center;aspect-ratio:1}
+.fortyLeg .fixture>*{display:block;overflow-wrap:anywhere}
+.fortyLeg .fixture b{font-size:13px;font-weight:650;color:#a6ceff}
+.fortyLeg small,.study small{display:block;font-size:12px;font-weight:450}
+.fortyLeg .amount:after{content:"＋";display:block;color:var(--mint);font-size:16px}
+.fortyLeg[open] .amount:after{content:"−"}
+.fortyLeg[open] summary{border-bottom:1px dashed #42505e}
+.study{padding:12px 2px 6px;font-size:14px;overflow-wrap:anywhere}
+.study h4{margin:16px 0 2px}
+.study ul{margin:0 0 12px;padding-left:17px;color:#d4dfeb;font-size:13px}
+.study .stateLine span:last-child{font-weight:600}
+.clubPair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.clubPair div{background:#0b1524;border-radius:12px;padding:11px;min-width:0}
+.clubPair small{margin-top:7px;line-height:1.55}.clubPair strong{color:var(--mint)}
+.more{margin:10px 0 17px}.more button{flex:1;font-size:13px;padding:7px 4px}
+.more button:first-child{color:var(--mint);background:#123439}
+.empty40 h2{margin-top:10px}.resultLeg details{margin-top:6px}
+.bar40{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:10px 0;gap:6px}
+.bar40 select{max-width:100%;font-size:14px}
+@media(max-width:450px){
+ .targets,.preview .choices{gap:4px}.targets small{font-size:11px}
+ .preview .choices button{font-size:10px;padding:6px 0}.preview button strong{font-size:14px}
+ .targets strong{font-size:22px}.targets span{font-size:12px}
+ .fortyLeg summary{gap:8px;grid-template-columns:24px minmax(0,1fr) auto}
+ .fortyLeg .fixture strong{font-size:14px}.fortyLeg .amount strong{font-size:18px}
+ .riskHead{padding:14px}.riskHead small{font-size:12px}.clubPair div{padding:8px}
+ .ticketWrap .summary .row{flex-wrap:wrap;font-size:13px}.ticketWrap .summary small{overflow-wrap:anywhere}
+ .shortcut span{font-size:12px}.shortcut b{font-size:11px;white-space:nowrap}
+}

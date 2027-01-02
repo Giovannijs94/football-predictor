@@ -8,11 +8,12 @@ const paths=['M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4','M3 19V9 M10 19V4 M17 19v-7
 const tabs=['Giornata','Pronostici','Quote','Salvate','Schedine','Esperti','Archivio','Performance']
 const menu=['Tutti',combo,'1','X','2','1X','X2','12','Goal','No Goal','Over 1,5','Over 2,5','Over 3,5','Under 1,5','Under 2,5','Under 3,5','Multigol 2–4']
 const options=(items,first)=>items.map((s,i)=>'<option value="'+esc(s)+'">'+esc(i?s:first)+'</option>').join('')
-let day=today(),stamp=day,view=({'#schedine':4,'#esperti':5,'#storico':6,'#archivio':6,'#performance':7})[location.hash]||0,all=[],data,notes=[],rows=[],active,market,calendar
+if(location.hash==='#quota40')selectedTarget=40
+let day=today(),stamp=day,view=({'#quota40':4,'#schedine':4,'#esperti':5,'#storico':6,'#archivio':6,'#performance':7})[location.hash]||0,all=[],data,notes=[],rows=[],active,market,calendar
 let book={}
 try{book=JSON.parse(localStorage.fpBook||'{}')}catch{}
 function syncTab(){
- history.replaceState(null,'',location.pathname+location.search+({4:'#schedine',5:'#esperti',6:'#archivio',7:'#performance'}[view]||''))
+ history.replaceState(null,'',location.pathname+location.search+({4:selectedTarget===40?'#quota40':'#schedine',5:'#esperti',6:'#archivio',7:'#performance'}[view]||''))
 }
 function save(){
  try{localStorage.fpBook=JSON.stringify(book)}catch{alert('Memoria locale non disponibile. Modifiche valide solo in questa sessione.')}
@@ -32,7 +33,7 @@ async function load(){
    for(let j=0;j<2;j++){
      try{
        const fast=p==='scout'||p==='fixtures'
-       const v=fast||j?Math.floor(Date.now()/60000)+'-'+j:'adaptive20'
+       const v=fast||j?Math.floor(Date.now()/60000)+'-'+j:'quota40a'
        const r=await fetch('data/'+p+'.json?v='+v,{cache:fast?'no-store':'default',signal:AbortSignal.timeout(16000)})
        if(!r.ok)throw Error(p)
        const obj=await r.json()
@@ -124,8 +125,10 @@ function render(){
  for(const n of notes.filter(n=>n.date===day&&(league==='Tutti'||n.competition===league)&&!view)){
  html+='<details class="panel"><summary>Studio in archivio · '+name(n)+'</summary><b>'+esc(n.pick)+'</b><p>'+esc(n.conclusion)+'</p>'+[...(n.analysis||[]),n.team_news].filter(Boolean).map(s=>'<p>'+esc(s)+'</p>').join('')+(n.sources||[]).filter(s=>/^https:/.test(s.url)).map(s=>'<p><a href="'+esc(s.url)+'">'+esc(s.name)+'</a></p>').join('')+'</details>'
  }
- if(view===0&&rows.some(f=>f.model))html='<button data-tab="4" class="shortcut row wide"><span>Schedine consigliate</span><b>2 · 3 · 10 · 20 →</b></button>'+html
+ if(view===0&&rows.some(f=>f.model))html='<button data-tab="4" class="shortcut row wide"><span>Schedine consigliate</span><b>2 · 3 · 10 · 20 · 40 →</b></button>'+html
+ const expanded=new Set([...document.querySelectorAll('.fortyLeg[open]')].map(el=>el.dataset.event))
  $('content').innerHTML=(view===3?'':reviewMenu()+diagnostics())+(view===4?ticketView():html)
+ for(const el of document.querySelectorAll('.fortyLeg'))if(expanded.has(el.dataset.event))el.open=true
  $('source').innerHTML='Calendario <a href="https://github.com/openfootball/football.json">OpenFootball</a> · '+fmt(calendar.generated_at)+' · Statistiche <a href="https://www.football-data.co.uk/">Football-Data</a>. Copertura parziale, soprattutto in Serie B. Nessun aggiornamento live.'
 }
 function detail(f,k){
@@ -165,11 +168,11 @@ document.addEventListener('click',e=>{
  if(d.metric){metric=d.metric;render();return}
  if(d.unit){periodMode=d.unit;render();return}
  if(d.unfilter||d.archive){
-   recordFilters={day:d.archive||'',scope:d.archive?'all':'official',band:'',status:''}
+   recordFilters={target:d.goal||'',day:d.archive==='all'?'':d.archive||'',scope:d.archive&&d.archive!=='all'?'all':'official',band:'',status:''}
    if(d.archive){historyType='Schedine';view=6;syncTab();scrollTo(0,0)}
    render();return
  }
- if(d.hist){historyType=d.hist;render();return}
+ if(d.hist){historyType=d.hist;recordFilters.target='';render();return}
  ticketClick(d)
  if(d.day){discarded.clear();day=d.day;render()}
  if(d.tab!=null){view=+d.tab;syncTab();render();scrollTo(0,0)}
