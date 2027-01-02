@@ -29,11 +29,14 @@ jobs:
         run: |
           for test in tests/*.cjs; do node "$test"; done
           python3 tests/feeds.py
+          python3 tests/markets.py
           python3 tests/backtest.py
       - name: Verifica esiti, statistiche, calendario e schedine
         run: python3 scripts/scout.py || (sleep 20 && python3 scripts/scout.py)
         env:
           QUICK_REFRESH: ${{ startsWith(github.event.schedule, '8,28,48 ') && '1' || '0' }}
+      - name: Verifica le cinque fasce e la prima pubblicazione
+        run: python3 scripts/check_live.py --local
       - name: Pubblica bollettino e archivio
         run: |
           git config user.name "github-actions[bot]"
