@@ -19,14 +19,16 @@ function targetFilter(key,selected){
 }
 function recap(r){
  const source=r.replay?'Ricostruzione':r.variant?'Aggiornamento':r.version
- return '<details class="panel record"><summary><div class="row"><small>'+fmt(r.date)+' · '+esc(source)+'</small><b class="'+statusClass(r.status)+'">'+r.status+'</b></div>'+
+ return '<details data-live-key="'+esc(r.date+r.at+r.label+r.legs[0].id)+'" class="panel record"><summary><div class="row"><small>'+fmt(r.date)+' · '+esc(source)+'</small><b class="'+statusClass(r.status)+'">'+r.status+'</b></div>'+
  '<div class="row"><strong>'+esc(r.label)+'</strong><b>'+(r.q?'@ '+num(r.q):r.projected?'Stima '+num(r.projected):'Quota n.d.')+'</b></div></summary>'+
  (r.label==='Quota 40'?'<p><span class="riskBadge">Alto rischio</span> · '+r.legs.length+' eventi · probabilità iniziale '+num(100*r.legs.reduce((s,l)=>s*l.p,1))+'%</p>':'')+
  '<p>'+stampText(r.at)+(r.replay?' · <a target="_blank" rel="noopener" href="https://github.com/Giovannijs94/football-predictor/commit/'+esc(r.replay)+'">Commit di origine ↗</a>':'')+'</p>'+
  r.legs.map(l=>{
    const verdict=l.ok===true?'Presa':l.ok===false?'Persa':l.ok==='refund'?(l.state||'Rimborso'):l.state||'In attesa'
-   return '<div class="resultLeg"><small>'+esc(l.id.split('|')[1])+' · '+(l.time||fmt(r.date))+'</small><div class="row"><b>'+esc(l.id.split('|').slice(2).join(' – '))+'</b><strong>'+(l.g?l.g.join('–'):'—')+'</strong></div>'+
-   '<div class="row"><span>'+esc(l.text||l.market)+(l.q?' @ '+num(l.q):l.projected?' · stima '+num(l.projected):'')+'</span><b class="'+statusClass(verdict)+'">'+esc(verdict)+'</b></div>'+
+   return '<div class="resultLeg"><small>'+esc(l.id.split('|')[1])+' · '+(l.time||fmt(r.date))+'</small><div class="row"><b>'+esc(l.id.split('|').slice(2).join(' – '))+'</b><strong>'+(l.g?l.g.join('–'):l.stream?.score?.join('–')||'—')+'</strong></div>'+
+   '<div class="row"><span>'+esc(l.text||l.market)+(l.q?' @ '+num(l.q):l.projected?' · stima '+num(l.projected):'')+'</span>'+legState(l)+'</div>'+
+   (l.ht?'<small>Intervallo '+l.ht.join('–')+'</small>':'')+
+   (l.feature&&!l.study?featureText(l.feature):'')+
    '<small>'+(l.p!=null?'Modello '+pct(l.p)+' · ':'')+esc(l.source||'')+(l.seen?' · '+localClock(l.seen):'')+'</small>'+
    (l.study?'<details><summary>Analisi alla pubblicazione</summary>'+studyView(l)+'</details>':'')+
    (l.audit?'<details><summary>Analisi dell’errore</summary>'+l.audit.lines.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>':'')+'</div>'
@@ -99,6 +101,12 @@ function fortyPerformance(slips){
  Object.entries(wide.markets).map(([m,b])=>'<div class="stateLine"><span>'+esc(m)+'</span><span>'+dec(b)+'</span></div>').join('')+'</details>':'')+'</section>'+
  (hits.n?'<div class="grid">'+groupsPanel('Eventi per campionato',events,r=>r.legs[0].id.split('|')[1])+groupsPanel('Eventi per mercato',events,r=>r.label)+groupsPanel('Eventi per quota',events,r=>priceBand(r.q))+calibration(events)+'</div>':'')
 }
+function familyStats(list){
+ const legs=[...new Map(list.flatMap(r=>r.legs).filter(l=>l.feature||marketGroup(l.market)).map(l=>[l.id+l.market,l])).values()]
+ const items=legs.filter(l=>typeof l.ok==='boolean').map(l=>({label:l.feature?.group||marketGroup(l.market),status:l.ok?'Vinta':'Persa',profit:l.q>1?(l.ok?l.q-1:-1):null}))
+ return '<section class="panel"><div class="tag">Combo e mercati estesi</div><p>'+items.length+' esiti verificati su '+legs.length+' selezioni distinte. Ogni incontro e mercato si conta una volta. Rendimento simulato per esito.</p>'+
+ (items.length?groupBy(items,r=>r.label).map(([k,rs])=>'<div class="stateLine"><b>'+esc(k)+'</b><span>'+scoreLine(summaryOf(rs))+'</span></div>').join(''):'<small>In attesa di risultati definitivi per queste selezioni.</small>')+'</section>'
+}
 function performanceView(){
  const scope=records.filter(r=>official(r)&&r.category!=='Esperti'&&r.date<=today()&&(!windowDays||r.date>=shift(today(),1-windowDays)))
  const singles=scope.filter(r=>r.category==='Singole'),slips=scope.filter(r=>r.category==='Schedine'&&(!performanceTarget||metric==='Singole'||r.label==='Quota '+performanceTarget))
@@ -112,7 +120,7 @@ function performanceView(){
  '<div class="kpis"><div><small>Vinte'+(metric==='Schedine'&&performanceTarget?' · Q'+performanceTarget:'')+'</small><strong class="good">'+t.w+'</strong></div><div><small>Perse</small><strong class="bad">'+(t.n-t.w)+'</strong></div><div><small>ROI schedine</small><strong>'+(t.roi==null?'—':signed(t.roi)+'%')+'</strong></div></div><p>'+slips.length+' schedine · '+t.priced+' con quota valutate. ROI simulato a puntata unitaria. I campioni piccoli sono poco indicativi.</p></section>'+
  btns(['Singole','Schedine'],metric,'metric')+
  (metric==='Schedine'?'<div class="bar40"><b>Obiettivo</b>'+targetFilter('goal',performanceTarget)+'</div>':'')+
- (metric==='Schedine'&&performanceTarget==='40'?fortyPerformance(slips):'')+
+ (metric==='Schedine'&&performanceTarget==='40'?fortyPerformance(slips):'')+familyStats(chosen)+
  btns(['Giorno','Settimana','Mese'],periodMode,'unit')+
  '<p>'+scoreLine(summaryOf(chosen))+' · '+(metric==='Singole'?'Incluse le analisi manuali con un esito univoco.':'Le multiple con gare di campionati diversi sono classificate come miste.')+'</p>'+
  (!summaryOf(chosen).n?'<section class="health">Ancora nessun esito concluso per questo intervallo.</section>':'')+

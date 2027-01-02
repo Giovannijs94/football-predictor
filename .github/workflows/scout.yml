@@ -31,6 +31,11 @@ jobs:
           python3 tests/feeds.py
           python3 tests/markets.py
           python3 tests/backtest.py
+      - name: Browser per i confronti pubblici dei mercati estesi
+        continue-on-error: true
+        run: |
+          python3 -m pip install --only-binary=:all: --disable-pip-version-check --target "$RUNNER_TEMP/fp-browser" playwright==1.56.0
+          echo "PYTHONPATH=$RUNNER_TEMP/fp-browser" >> "$GITHUB_ENV"
       - name: Verifica esiti, statistiche, calendario e schedine
         run: python3 scripts/scout.py || (sleep 20 && python3 scripts/scout.py)
         env:

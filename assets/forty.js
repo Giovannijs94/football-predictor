@@ -7,7 +7,7 @@ function proofLine(proof){
  return '<p>'+pieces+' · '+localClock(proof.compared)+'</p>'
 }
 function riskOf(market){
- return ({'1':'Il pareggio o la vittoria ospite annullano il vantaggio previsto.',
+ return extraRisk(market)||({'1':'Il pareggio o la vittoria ospite annullano il vantaggio previsto.',
    'X':'Basta un gol di scarto per perdere il pareggio.','2':'Anche il pareggio fa perdere il segno ospite.',
    '1X':'Resta scoperta la vittoria ospite.','12':'Il pareggio è escluso.','X2':'Resta scoperta la vittoria interna.',
    'Goal':'Una squadra a secco fa perdere l’esito.','No Goal':'Un gol per parte basta a far perdere l’esito.',
@@ -24,12 +24,12 @@ function studyView(l){
  const total=s.venue.reduce((a,t)=>a+t[0],0),sample=s.venue.reduce((a,t)=>a+t[1],0)
  const support=s.five[0][0]+s.five[1][0]
  return '<div class="study"><b>Perché '+esc(l.market)+'</b><p>Il modello stima '+probs+' con '+l.rate.map(num).join(' – ')+
-   ' gol attesi. Esito verificato in '+total+' su '+sample+' gare interne ed esterne e in '+support+' su 10 nelle ultime cinque di ciascuna squadra. I due campioni possono sovrapporsi.</p>'+
+   ' gol attesi. '+(s.feature?.player?playerEvidence(s.feature.player):'Esito verificato in '+total+' su '+sample+' gare interne ed esterne e in '+support+' su 10 nelle ultime cinque di ciascuna squadra. I due campioni possono sovrapporsi.')+'</p>'+featureText(s.feature)+
    '<div class="clubPair">'+clubs.map((club,i)=>{
      const [gf,ga,xg,xga,first,second]=s.ten[i],v=s.venue[i],recent=s.five[i]
-     return '<div><strong>'+esc(club)+'</strong><small>Ultime 5 · '+recent[0]+'/5<br>Gol '+num(recent[1])+' / '+num(recent[2])+'</small>'+
+     return '<div><strong>'+esc(club)+'</strong><small>Ultime 5 · '+(s.feature?.player?'—':recent[0]+'/5')+'<br>Gol '+num(recent[1])+' / '+num(recent[2])+'</small>'+
       '<small>Ultime 10<br>Gol '+num(gf)+' / '+num(ga)+'<br>xG '+num(xg)+' · xGA '+num(xga)+'<br>1T '+num(first)+' · 2T '+num(second)+'</small>'+
-      '<small>'+(i?'Trasferta':'Casa')+' · '+v[0]+'/'+v[1]+'<br>Gol '+num(v[2])+' / '+num(v[3])+'</small></div>'
+      '<small>'+(i?'Trasferta':'Casa')+' · '+(s.feature?.player?'—':v[0]+'/'+v[1])+'<br>Gol '+num(v[2])+' / '+num(v[3])+'</small></div>'
    }).join('')+'</div><small>Medie dei gol fatti / subiti. I parziali contano i gol di entrambe le squadre.</small>'+
    info('Punti sul campo',paired(s.standings))+info('Riposo in giorni',paired(s.rest))+info(s.lineups+' · moduli',paired(s.shapes))+
    info('Assenze segnalate',paired(s.absences))+info('Cambi titolari',paired(l.turnover))+

@@ -25,6 +25,8 @@ function diagnostics(){
  return '<details class="health"><summary>Stato sistema · <b class="'+(valid?'accent':'warn')+'">'+(active.length?(valid?valid+' quote recenti':'Quote assenti o scadute'):'Nessuna gara aperta')+'</b>'+(errors.length?' · ⚠ '+errors.length:'')+'</summary>'+
  line('Calendario',localClock(calendar.generated_at)+' · '+active.length+' aperte')+
  line('Statistiche',stats+'/'+active.length+' utilizzabili'+(data?.lastStats?' · '+localClock(data.lastStats):''))+
+ line('Dirette ESPN',rows.filter(running).length+' in corso · '+rows.filter(f=>f.stream?.id).length+' gare collegate')+
+ line('Mercati estesi',quotes.filter(m=>m.fresh&&m.feature).length+' prezzi diretti recenti'+(data?.advanced?.reason?' · '+data.advanced.reason:data?.advanced?.failures?' · '+data.advanced.failures+' gare non aggiornate':''))+
  line('Quote',msg)+line('Distinte complete',n+'/'+active.length)+line('Pareri',active.filter(f=>tips[key(f)]?.length).length+' gare')+
  line('Schedine al salvataggio',report?Object.keys(report.slips).length+'/'+targets.length+' · '+localClock(report.at):'Nessun bollettino')+
  (report?.forty?line('Quota 40 al salvataggio',report.slips[40]?report.slips[40].length+' partite · alto rischio':report.forty.eligible+' idonee · nessuna combinazione'):'')+
@@ -60,7 +62,7 @@ function expertCard(f,m){
    return '<div class="expert"><div class="row"><strong>'+esc(t.author)+'</strong><a target="_blank" rel="noopener noreferrer" href="'+esc(t.url)+'">'+esc(t.source)+' ↗</a></div>'+
    '<small>'+stampText(t.published)+'</small>'+
    (market?'<p><b>'+esc(market)+'</b> · '+(t.q?'quota pubblicata '+num(t.q):'quota singola non indicata')+'</p>':'')+
-   expertCombo(market,f.model)+
+   (pick?'':expertCombo(market,f.model))+
    (t.note?'<p>'+esc(t.note)+'</p>':'')+
    (t.score?'<p>Risultato previsto '+t.score.join('–')+' · escluso dai voti</p>':'')+
    (verdict?'<b class="'+(status.yes?'accent':'warn')+'">'+verdict+' su '+esc(m.name)+'</b>':'')+

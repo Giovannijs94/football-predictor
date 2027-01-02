@@ -71,7 +71,32 @@ function movementPanel(m){
  '<p>'+direction+' Il prezzo non indica il numero di puntate.</p><details><summary>Storico rilevazioni</summary>'+[...m.series].reverse().map(q=>'<div class="line"><small>'+localClock(q.time)+'</small><b>'+legPrice(q.price)+'</b></div>').join('')+'</details>'
 }
 function marketBoard(f,i,filter){
- const picks=(f.picks||[]).map((m,j)=>({...m,j})).filter(m=>m.price&&(filter==='Tutti'||filter===m.name)).sort((a,b)=>Number(b.fresh)-Number(a.fresh)||(a.change??1)-(b.change??1))
+ const picks=(f.picks||[]).map((m,j)=>({...m,j})).filter(m=>m.price&&marketMatch(m.name,filter)).sort((a,b)=>Number(b.fresh)-Number(a.fresh)||(a.change??1)-(b.change??1))
  if(!picks.length)return '<p>Quote non disponibili per questo filtro.</p>'
- return picks.map(m=>'<button class="marketQuote" data-open="'+i+'" data-market="'+m.j+'"><span>'+esc(m.name)+'<small>'+esc(m.source)+' · '+localClock(m.series.at(-1).time)+'</small></span><span>'+legPrice(m.price)+'<small class="'+(m.drop?'accent':m.warning?'warn':'')+'">'+(m.fresh?trendLabel(m):'Scaduta')+'</small></span></button>').join('')
+ const buttons=picks.map(m=>'<button class="marketQuote" data-open="'+i+'" data-market="'+m.j+'"><span>'+esc(m.name)+'<small>'+esc(m.source)+' · '+localClock(m.series.at(-1).time)+'</small></span><span>'+legPrice(m.price)+'<small class="'+(m.drop?'accent':m.warning?'warn':'')+'">'+(m.fresh?trendLabel(m):'Scaduta')+'</small></span></button>')
+ return buttons.slice(0,6).join('')+(buttons.length>6?'<details class="actions" data-live-key="quote'+esc(key(f))+'"><summary>Altre '+(buttons.length-6)+' quote</summary>'+buttons.slice(6).join('')+'</details>':'')
+}
+function playerEvidence(p){
+ return esc(p.name)+' · '+p.hits+'/'+p.starts+' gare da titolare con questo esito. Stagione · '+p.matches+' presenze, '+p.goals+' gol, '+(p.assists??'n.d.')+' assist. '+(p.confirmed?'Titolare ufficiale.':'Titolarità non confermata.')
+}
+function featureText(feature){
+ if(!feature)return ''
+ let html='<div class="method"><div class="tag">'+esc(feature.group)+'</div>'
+ if(feature.player)html+='<p>'+playerEvidence(feature.player)+'</p><p>Ultime cinque gare disponibili, solo partenze da titolare. Stima smussata con un successo e un insuccesso aggiunti al calcolo. Gol e assist nella stessa gara contano una volta sola. Campione ridotto. Esclusi gli eventi del sostituto.</p>'
+ else if(feature.delta!=null)html+='<p>Scarto rispetto all’indipendenza · <b>'+signed(feature.delta*100)+' punti</b></p><p>Se gli esiti fossero indipendenti, la stima sarebbe '+pct(feature.independent)+'. Il modello somma le probabilità dei punteggi compatibili con entrambe le condizioni.'+(feature.group===families[9]?' Il risultato del primo tempo entra nel punteggio finale.':'')+'</p>'
+ else html+='<p>Intervallo di gol inclusivo. Per i tempi si utilizzano i parziali storici disponibili.</p>'
+ return html+'<small>Solo prezzi diretti del mercato completo. L’assenza di una quota esclude la selezione dalle schedine.</small></div>'
+}
+function pickMenu(picks,k){
+ const groups=new Map()
+ picks.forEach((p,i)=>{
+   const group=p.feature?.group||'Mercati principali'
+   if(!groups.has(group))groups.set(group,[])
+   groups.get(group).push({...p,i})
+ })
+ const rows=[...groups].map(([group,list])=>'<details class="pickGroup" '+(list.some(p=>p.name===k)||group==='Mercati principali'?'open':'')+'><summary>'+esc(group)+'<small>'+list.filter(p=>p.fresh).length+' quote · '+list.length+' esiti</small></summary>'+
+  list.map(p=>'<button data-pick="'+p.i+'" class="row market '+(p.name===k?'active':'')+'"><span>'+esc(p.name)+'</span><small>'+(p.price?(p.fresh?legPrice(p.price):'Scaduta'):p.projection?'Stima '+num(p.projection):'Senza quota')+'</small><b class="accent">'+pct(p.p)+'</b></button>').join('')+'</details>').join('')
+ const unavailable=families.filter(g=>!groups.has(g))
+ return '<h3>Mercati e combo</h3><p>Seleziona un esito per la stima e la quota diretta.</p>'+rows+
+  (unavailable.length?'<p>Dati non sufficienti per '+esc(unavailable.join(', '))+'. Per i giocatori servono presenze e tabellini individuali verificati.</p>':'')
 }

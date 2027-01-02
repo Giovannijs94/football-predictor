@@ -77,3 +77,54 @@
  .ticketWrap .summary .row{flex-wrap:wrap;font-size:13px}.ticketWrap .summary small{overflow-wrap:anywhere}
  .shortcut span{font-size:12px}.shortcut b{font-size:11px;white-space:nowrap}
 }
+
+/* Live match cards and the published selection use the same outcome palette. */
+:root{--orange:#ffb36b}
+.liveBanner,.tracker,.method{
+ margin:12px 0 16px;padding:14px 16px;border:1px solid #2a4960;border-radius:17px;
+ background:linear-gradient(112deg,#112b38,#121d2e);overflow-wrap:anywhere
+}
+.liveBanner .row{margin-bottom:5px}
+.liveBanner button{padding:7px 14px;min-height:38px;font-size:13px;font-weight:700}
+.liveBanner [aria-pressed=true],.follow{color:var(--mint);background:#123a38;border-color:#296556}
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px #70f5be22;margin:0 7px 2px 3px}
+.scorebox .row{margin:0 0 12px}
+.scorebox .teams strong{margin-left:auto;font-size:22px;line-height:1;font-weight:850;font-variant-numeric:tabular-nums}
+.scorebox .teams span{flex:none}
+.phase,.legState{display:inline-flex;font-size:12px;font-weight:750;line-height:1.35;border-radius:8px;background:#233249;padding:5px 9px;color:var(--muted)}
+.phase.onair,.legState.watching{background:#462d20;color:var(--orange)}
+.phase.onair:before{content:'';border-radius:100%;width:7px;height:7px;align-self:center;background:currentColor;margin-right:6px}
+.phase.pause{background:#343156;color:#d4beff}
+.phase.ended{color:#c6def9}
+.legState.good{background:#123e34;color:var(--mint)}
+.legState.bad{background:#45232e;color:#ff9b9b}
+.grid article:has(.onair){border-color:#875337}
+.grid article:has(.pause){border-color:#595585}
+.incident{display:grid;grid-template-columns:45px 19px 1fr;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.incident small{display:block;font-size:12px}
+.incident time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+.incident i{font-style:normal}
+.icon-red,.icon-yellow{width:10px;height:15px;display:inline-block;background:#ff6176;transform:rotate(8deg);border-radius:2px;margin-left:4px}
+.icon-yellow{background:#ffd358}
+.actions{font-size:13px;margin-top:6px}.actions summary,.pickGroup summary,.tracker summary{cursor:pointer}
+.actions summary{padding:10px 0;color:#9fcafa;font-weight:650}
+.tracker{background:#101f31;border-color:#325174}
+.tracker summary .row{margin:5px 0;gap:6px}
+.tracker summary strong{font-size:17px}
+.tracker summary>.tag{font-size:10px}
+.trackedLeg{border-top:1px solid #31425a;padding:13px 0}
+.trackedLeg .row{margin:4px 0;align-items:center}
+.trackedLeg .row> :last-child{flex-shrink:0}
+.trackedLeg .row:last-of-type{font-size:14px;color:#c5d5e9}
+.trackedLeg .actions summary{padding:4px 0}
+.tracker>button{margin-top:7px;width:100%}
+.nextPicks{margin-top:20px}
+.pickGroup{padding:12px 0;border-top:1px solid var(--line)}
+.pickGroup summary{font-weight:725;padding:5px 0}
+.pickGroup summary small{display:block;margin-left:16px;font-weight:450}
+.pickGroup .market{flex-wrap:wrap;font-size:14px;text-align:left;overflow-wrap:anywhere;gap:6px}
+.pickGroup .market small{margin-left:auto}
+.method .tag{letter-spacing:.6px}
+.method .tag,.resultLeg,.marketQuote,.teams,.hero,.ticket,.dashboard{overflow-wrap:anywhere}
+@media(min-width:840px){.liveBanner{padding:13px 19px}.tracker{padding:18px 22px}.tracker .trackedLeg{padding:14px 0 10px}}
+@media(max-width:390px){.tracker,.liveBanner{padding:12px}.tracker summary strong{font-size:15px}.tracker .row{gap:7px}.phase,.legState{font-size:11px}.actions summary{font-size:13px}}
