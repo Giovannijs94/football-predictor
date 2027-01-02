@@ -5,7 +5,7 @@ const zone={timeZone:'Europe/Rome'}
 const now=new Date(),day=now.toLocaleDateString('sv-SE',zone)
 const clock=now.toLocaleTimeString('it-IT',{...zone,hour:'2-digit',minute:'2-digit'})
 const openGame=f=>!f.closed&&!f.done&&!!f.time&&(f.date>day||f.date===day&&f.time>clock)
-const code=['model','history','tickets'].map(p=>fs.readFileSync('assets/'+p+'.js','utf8')).join('\n')
+const code=['markets','model','history','tickets'].map(p=>fs.readFileSync('assets/'+p+'.js','utf8')).join('\n')
 const result=vm.runInNewContext(code+`
 const games=schedule(read('fixtures'),read('italy-fixtures'),data,manual)
 prepareData(data,manual,games)
@@ -23,7 +23,7 @@ for(let offset=0;offset<=3;offset++){
  const {best,count,forty}=buildSlips(rows,'Tutti',false,new Set())
  function leg(f,m,study){
    const v=f.model,t=v.context.teams
-   return {study,id:key(f),market:m.name,q:m.price,p:m.p,source:m.source,seen:m.series.at(-1).time,
+   return {study,feature:m.feature,id:key(f),market:m.name,q:m.price,p:m.p,source:m.source,seen:m.series.at(-1).time,
     time:f.time,at,version,base:v.original[m.name],weights:v.weightIndex,form:m.form,local:m.local,
     shift:m.shift,notes:m.notes,rate:v.rates,vote:m.vote,xi:t.every(a=>a.confirmed),
     turnover:t.map(a=>a.changed),absent:t.map(a=>a.out.length)}

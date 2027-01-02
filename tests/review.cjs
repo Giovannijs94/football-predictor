@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),vm=require('node:vm')
 const {opinions,ledger,summaryOf,outcome,select,schedule,prepareData}=vm.runInNewContext(
- ['model','history'].map(n=>fs.readFileSync('assets/'+n+'.js','utf8')).join('\n')+
+ ['markets','model','history'].map(n=>fs.readFileSync('assets/'+n+'.js','utf8')).join('\n')+
  ';({opinions,ledger,summaryOf,outcome,select,schedule,prepareData})')
 const tips=[{market:'2'},{score:[0,1]},{market:'1X'},{market:'Over 2,5'}]
 assert.equal(opinions(tips,'1X').ratio,.5)

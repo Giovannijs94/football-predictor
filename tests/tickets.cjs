@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const vm = require('node:vm')
 const {buildSlips,select} = vm.runInNewContext(
-  fs.readFileSync('assets/model.js','utf8')+'\n'+fs.readFileSync('assets/tickets.js','utf8')+'\n;({buildSlips,select})',
+  fs.readFileSync('assets/markets.js','utf8')+'\n'+fs.readFileSync('assets/model.js','utf8')+'\n'+fs.readFileSync('assets/tickets.js','utf8')+'\n;({buildSlips,select})',
   {key:f=>f.home,openGame:f=>!f.done}
 )
 const match=(home,q,price,when=Date.now())=>{

@@ -3,7 +3,7 @@ const vm=require('node:vm'),fs=require('node:fs')
 const now=Date.parse('2027-01-02T09:00:00Z')
 const MockDate=class extends Date{constructor(...a){super(...(a.length?a:[now]))}static now(){return now}}
 const openGame=f=>!f.closed&&!f.done&&f.date==='2027-01-02'&&f.time>'10:00'
-const api=vm.runInNewContext(['model','history','tickets'].map(k=>fs.readFileSync('assets/'+k+'.js','utf8')).join('\n')+
+const api=vm.runInNewContext(['markets','model','history','tickets'].map(k=>fs.readFileSync('assets/'+k+'.js','utf8')).join('\n')+
  '\n;({targets,buildSlips,select,key,legId,comparisonProof,learnForty,sourceHistory,ledger})',{Date:MockDate,openGame})
 const {targets,buildSlips,select,key,legId,comparisonProof,learnForty,sourceHistory,ledger}=api
 assert.equal(targets.join(),'2,3,10,20,40')

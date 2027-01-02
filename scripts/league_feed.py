@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta,datetime
 import html,json,re
+from score_feed import scoreboard,enrich
 from team_news import ESPN,SOURCES,club_map,norm,as_time,get
 
 def collect(data,now,quick,fetch=get):
@@ -38,11 +39,14 @@ def collect(data,now,quick,fetch=get):
                 if not all(clubs) or clubs[0]==clubs[1]:continue
                 state=ev['status']['type']
                 f=dict(league=league,verified=True,date=stamp.date().isoformat(),time=stamp.strftime('%H:%M'),home=clubs[0],away=clubs[1])
-                if state.get('completed') and state['state']=='post':
-                    f['goals']=[int(r['score']) for r in sides]
-                elif state.get('name')!='STATUS_SCHEDULED':
+                live=scoreboard(ev,sides,code,now)
+                f['stream']=live
+                if live['phase']=='Finale' and 'score' in live:
+                    f['goals']=live['score']
+                    enrich(f,events.get('|'.join([league,*clubs]),{}),fetch)
+                elif live['phase']!='In programma':
                     f['closed']=True
-                    f['state']={'STATUS_POSTPONED':'Rinviata','STATUS_CANCELED':'Annullata','STATUS_CANCELLED':'Annullata','STATUS_ABANDONED':'Sospesa','STATUS_SUSPENDED':'Sospesa'}.get(state.get('name'),'In corso' if state.get('state')=='in' else 'Da verificare')
+                    f['state']=live['phase'] if live['phase']!='Finale' else 'Da verificare'
                 elif match.get('timeValid') is False:
                     f['time']=None
                     f['closed']=True
@@ -61,6 +65,7 @@ def collect(data,now,quick,fetch=get):
                     old=events.get(key,{})
                     if 'goals' in f and old.get('goals')==f['goals'] and old.get('date')==f['date']:
                         f={**old,**f}
+                        f.pop('closed',None);f.pop('state',None)
                     if 'goals' in f or 'goals' not in old:events[key]=f
             except Exception as e: print('ESPN',l,str(e)[:100])
 

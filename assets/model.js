@@ -165,8 +165,10 @@ function estimate(f,d){
  const lead=(Date.parse(f.date+'T'+f.time+'Z')-Date.parse(localNow+'Z'))/60000
  const late=lead>=0&&lead<=30&&context.teams.some(t=>!t.confirmed)
  const pending=[f.home,f.away].some((club,i)=>(d.latest?.[f.league+'|'+club]||'')>[a,b][i].last)
- return {a:home,b:away,rates,markets,original,
+ const model={a:home,b:away,rates,markets,original,
    statsAt:Date.parse(l.checked),fortyAdjustment:d.fortyLearning?.adjustment,tipQuality:d.tipQuality,weightIndex:l.weightIndex||0,prices,context,rest,tips,pending,kick:f.time,late,standings,nearby}
+ populateExtended(f,d,model,oldRates,id)
+ return model
 }
 function probabilities(rates,a,b){
  const [h,v]=rates.map(poisson)
@@ -261,15 +263,30 @@ function assess(model,m,p){
  const {name,price,fresh,warning,drop}=m
  const gap=price?p-1/price:null
  const recentA=a.recentHits?.[name],recentB=b.recentHits?.[name]
- const form=Number.isFinite(recentA+recentB)?(recentA+recentB)/10:null
+ const feature=model.features?.[name],player=feature?.player
+ const form=player?player.hits/player.starts:Number.isFinite(recentA+recentB)?(recentA+recentB)/10:null
  const local=(a.counts?.[name]+b.counts?.[name])/(a.venue+b.venue)
  const reasons=[],notes=[]
- const under=name.startsWith('Under'),over=name.startsWith('Over')
+ const under=name.includes('Under'),over=name.includes('Over')
+ if(feature){
+   const sample=m.series.at(-1)
+   if(!sample?.direct||sample.source!=='Betscanner'||!Number.isInteger(sample.providers)||sample.providers<2||
+      !/^https:\/\/betscanner\.it\/calcio\/eventi\/[0-9]+-[a-z0-9-]+$/.test(sample.link)||
+      sample.compared!==sample.time||sample.kick!==model.kick)
+     reasons.push('Quota diretta confrontabile non disponibile')
+   if(!player&&(!Number.isFinite(local)||form==null))reasons.push('Campione incompleto per questo mercato')
+   if(player){
+     if(!player.confirmed)reasons.push('Giocatore non confermato titolare')
+     if(player.starts<5||player.matches<10)reasons.push('Storico individuale limitato')
+     notes.push('Campione individuale di '+player.starts+' gare da titolare')
+   }
+   if(feature.delta!=null&&feature.delta<-.04)notes.push('Correlazione sfavorevole fra gli esiti')
+ }
  const line25=name.endsWith('2,5')
  if(warning)reasons.push('Movimento di quota contrario')
  if(c){
    if(under){
-     if(name==='Under 1,5')reasons.push('Soglia stretta · solo analisi')
+     if(name.includes('Under 1,5'))reasons.push('Soglia stretta · solo analisi')
      if(line25)reasons.push('Under 2,5 in osservazione · campione di verifica insufficiente')
      if(c.pace.length>=2)reasons.push('Ritmo alto · '+c.pace.join(', '))
      if(c.over.drop)reasons.push('Quota Over 2,5 in ribasso')
@@ -296,7 +313,7 @@ function assess(model,m,p){
    })
    if(over&&c.recentX!=null&&c.recentX<2.1&&c.goals<2.2)reasons.push('Produzione offensiva recente contenuta')
  }
- if(name==='Goal'&&[a,b].some(t=>{
+ if((name==='Goal'||name.endsWith(' + Goal')||name.startsWith('Goal + '))&&[a,b].some(t=>{
    const recent=t.common?.results?.slice(-3)
    return recent?.length===3&&recent.every(g=>g[3]===0)
  }))reasons.push('Una squadra non segna da tre partite consecutive')
@@ -306,11 +323,14 @@ function assess(model,m,p){
  const rating=grade(model,m,p,local,form,notes)
  const blocked=reasons.length>0
  const ok=fresh&&!blocked&&gap>=.04&&p>=.52&&gap<=.12
- return {...m,p,gap,ok,blocked,reasons,notes,form,local,...rating,projection:model.prices?.[name]}
+ return {...m,feature,p,gap,ok,blocked,reasons,notes,form,local,...rating,projection:model.prices?.[name]}
 }
 function select(model,history,filter){
- const picks=Object.entries(model.markets).map(([name,p])=>assess(model,marketSignal(history,name),p))
- const pool=picks.filter(m=>filter==='Tutti'||filter===m.name)
+ const picks=Object.entries(model.markets).map(([name,p])=>{
+   const market=marketSignal(history,model.features?.[name]?.priceKey||name)
+   return assess(model,{...market,name},p)
+ })
+ const pool=picks.filter(m=>marketMatch(m.name,filter))
  const rank=m=>m.merit+Math.min(.08,m.gap)*1.25
  const ranked=pool.filter(m=>m.fresh&&!m.blocked&&!m.mismatch&&m.vote.yes>=m.vote.no&&m.price>=1.15&&m.gap>=-.035&&m.p>=.52&&Math.abs(m.gap)<=.12).sort((a,b)=>rank(b)-rank(a))
  const fallback=pool.filter(m=>!m.price&&!m.blocked&&m.name!==combo&&Number.isFinite(m.local)&&m.p>=.52).sort((a,b)=>b.merit-a.merit)
@@ -350,7 +370,7 @@ function projectPrices(profile,f,a,b,markets){
 // Compare like markets. A score forecast never becomes a vote.
 function opinions(tips,name){
  const contra={'1':['X','2','X2'],'X':['1','2','12'],'2':['1','X','1X'],'1X':['2'],'X2':['1'],'12':['X'],'Goal':['No Goal'],'No Goal':['Goal']}
- const other=contra[name]||[name.replace(/^(Over|Under)/,x=>x==='Over'?'Under':'Over')]
+ const other=name.split(' + ').flatMap(k=>contra[k]||(/^(Over|Under)/.test(k)?[k.replace(/^(Over|Under)/,x=>x==='Over'?'Under':'Over')]:[]))
  let yes=0,no=0
  for(const t of tips||[]){
    if(t.market===name)yes++

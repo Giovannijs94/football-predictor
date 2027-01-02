@@ -23,7 +23,7 @@ def validate(live):
     days={(start.date()+timedelta(days=n)).isoformat() for n in range(4)}
     require(set(live['bulletin'])==days,'Giornate mancanti')
     for day,b in live['bulletin'].items():
-        require(b['at']==live['audit']['at'] and b['version']=='2.1.0','Versione bollettino')
+        require(b['at']==live['audit']['at'] and b['version']=='2.2.0','Versione bollettino')
         require(set(b['status'])==GOALS and set(b['slips'])=={t for t,s in b['status'].items() if s=='ready'},'Stato obiettivi')
         info=b['forty']
         require(info['reason']==b['status']['40'] and info['reason'] in ('few','high','range','ready'),'Stato Quota 40')
@@ -43,8 +43,12 @@ def validate(live):
                             and event.get('time') in (None,leg['time']),'Calendario non coerente')
                 require(1.15<=leg['q']<=2.15 and .5<=leg['p']<=1,'Prezzo o probabilità fuori soglia')
                 require(0<=start.timestamp()-leg['seen']/1000<43200,'Quota scaduta alla generazione')
+                market=(leg.get('feature') or {}).get('priceKey',leg['market'])
+                current=live['prices'][leg['id']][market][-1]
+                if leg.get('feature'):
+                    require(current.get('direct') and current.get('providers',0)>=2 and current['kick']==leg['time'] and
+                            current['price']==leg['q'] and current['time']==leg['seen'],'Mercato esteso privo di prezzo diretto')
                 if goal=='40':
-                    current=live['prices'][leg['id']][leg['market']][-1]
                     require((current['time'],current['kick'],current['price'],current['source'])==
                             (leg['seen'],leg['time'],leg['q'],leg['source']),'Quota non riscontrabile')
                     proof=leg['study']['proof']
@@ -71,7 +75,9 @@ def validate(live):
 def verify(expected):
     live=json.loads(fetch('data/scout.json'))
     require(datetime.fromisoformat(live['checked'])>=datetime.fromisoformat(expected['checked']),'Bollettino precedente ancora online')
-    require('assets/forty.js' in fetch('index.html') and 'function fortyHeader' in fetch('assets/forty.js'),'Interfaccia da aggiornare')
+    index=fetch('index.html')
+    require('assets/live.js' in index and 'assets/markets.js' in index and 'v2.2.0' in index,'Interfaccia live assente')
+    require('assets/forty.js' in index and 'function fortyHeader' in fetch('assets/forty.js'),'Interfaccia da aggiornare')
     require(json.loads(fetch('data/fixtures.json'))['fixtures'],'Calendario assente')
     require(json.loads(fetch('data/replays.json')),'Storico assente')
     validate(live)

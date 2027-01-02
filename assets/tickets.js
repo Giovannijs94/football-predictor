@@ -1,6 +1,6 @@
 const legPrice=q=>q.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:3})
 const standardTargets=[2,3,10,20],targets=[...standardTargets,40]
-const release='2.1.0'
+const release='2.2.0'
 let selectedTarget=2,averageOnly=false
 const discarded=new Set()
 const legId=(f,m)=>key(f)+'|'+m.name
@@ -14,7 +14,7 @@ function buildSlips(games,filter,onlyAvg,skip){
    seen.add(key(f))
    const legs=[]
    for(const [j,m] of f.picks.entries()){
-     if((filter!=='Tutti'&&filter!==m.name)||skip.has(legId(f,m)))continue
+     if(!marketMatch(m.name,filter)||skip.has(legId(f,m)))continue
      const {a,b}=f.model
      if(!m.fresh||m.blocked||m.mismatch||m.vote?.no>m.vote?.yes||m.p<.50||Math.min(a.n,b.n)<8||Math.min(a.venue,b.venue)<4)continue
      if(onlyAvg&&m.source!=='Football-Data')continue
@@ -22,9 +22,14 @@ function buildSlips(games,filter,onlyAvg,skip){
      if(m.gap<-.035)continue
      if(!(q>=1.15&&q<=2.15)||Math.abs(m.p-1/q)>.12)continue
      const hitsA=a.counts?.[m.name],hitsB=b.counts?.[m.name]
-     if(!Number.isFinite(hitsA+hitsB))continue
-     const frequency=(hitsA+hitsB)/(a.venue+b.venue)
-     if(frequency<.45||Math.min(hitsA/a.venue,hitsB/b.venue)<.25)continue
+     const player=m.feature?.player
+     if(player){
+       if(!player.confirmed||player.starts<5||m.form<.5)continue
+     }else{
+       if(!Number.isFinite(hitsA+hitsB))continue
+       const frequency=(hitsA+hitsB)/(a.venue+b.venue)
+       if(frequency<.45||Math.min(hitsA/a.venue,hitsB/b.venue)<.25)continue
+     }
      const score=Math.log(Math.max(.01,m.merit))-.03*Math.max(0,12-Math.min(a.n,b.n))
      legs.push({i,j,q,score,avg:m.source==='Football-Data',p:m.p})
    }
@@ -92,12 +97,13 @@ function comparisonProof(sample,kick,now=Date.now()){
 
 function fortyStudy(f,m,proof){
  const {a,b,context:c,rest,standings,tips,tipQuality,fortyAdjustment}=f.model
+ const player=m.feature?.player
  const sides=[a,b],ten=sides.map(t=>t.common?.ten)
  if(!c||!standings?.every(Number.isFinite)||!rest?.every(n=>Number.isFinite(n)&&n>0)||
     sides.some(t=>t.common?.recent?.n!==5||t.common?.ten?.n!==10||
       ![t.common.ten.gf,t.common.ten.ga,t.common.ten.xg,t.common.ten.xga,t.common.ten.goals1,t.common.ten.goals2,
        t.common.recent.gf,t.common.recent.ga,t.common.recent.xg,t.common.recent.xga,
-       t.recentHits?.[m.name],t.vg,t.va].every(Number.isFinite)))return null
+       player?player.hits:t.recentHits?.[m.name],t.vg,t.va].every(Number.isFinite)))return null
  if(c.teams.some(t=>t.conflict)||f.model.pending||f.model.late)return null
  const confirmed=c.teams.every(t=>t.confirmed?.xi?.length===11)
  const lineups=c.teams.every(t=>t.sheet?.xi?.length===11)
@@ -111,7 +117,8 @@ function fortyStudy(f,m,proof){
  if(rest.some(d=>d<3))risks.push('Riposo inferiore a tre giorni')
  if(m.shift<-.01)risks.push('Mercato in movimento contrario')
  if(m.shift==null)risks.push('Manca una seconda lettura della quota')
- if(Math.abs(m.form-m.local)>.25)risks.push('Forma recente e rendimento nella sede divergono')
+ if(player)risks.push('Campione individuale limitato e rischio sostituzione')
+ if(!player&&Math.abs(m.form-m.local)>.25)risks.push('Forma recente e rendimento nella sede divergono')
  if(m.p<.60)risks.push('Probabilità stimata inferiore al 60%')
  const pace=c.pace.slice()
  const signals=(tips||[]).filter(t=>opinions([t],m.name).ratio!=null)
@@ -119,7 +126,7 @@ function fortyStudy(f,m,proof){
  const trusted=opinions(reliable,m.name)
  const adjustment=fortyAdjustment?.[m.name]||0
  const details={
-   proof,statsAt:f.model.statsAt,quality:confirmed&&absences&&m.shift!=null?'Estesa':lineups&&absences?'Buona':'Parziale',
+   proof,feature:m.feature,statsAt:f.model.statsAt,quality:confirmed&&absences&&m.shift!=null?'Estesa':lineups&&absences?'Buona':'Parziale',
    risks,pace,rest,standings,shapes:c.teams.map(t=>t.sheet?.shape||null),
    absences:c.teams.map(t=>t.report?.out?.length??null),h2h:h2h.length,
    lineups:confirmed?'Ufficiali':lineups?'Probabili':'Incomplete',
@@ -132,7 +139,7 @@ function fortyStudy(f,m,proof){
  const ranking=signals.length===reliable.length?m.merit:
    grade({...f.model,tips:reliable},m,m.p,m.local,m.form,m.notes.filter(t=>!t.startsWith('Parere contrario'))).merit
  const score=.58*Math.log(m.p)+.42*Math.log(Math.max(.01,ranking))-.022*risks.length
-   -.06*Math.abs(m.form-m.local)+.025*(trusted.ratio??0)+adjustment
+   -.06*(player?0:Math.abs(m.form-m.local))+.025*(trusted.ratio??0)+adjustment
  return {details,score}
 }
 
@@ -148,7 +155,7 @@ function buildForty(games,groups,usage,now=Date.now()){
    for(const leg of group){
      const m=f.picks[leg.j],sample=m.series?.at(-1)
      if(!sample||sample.price!==leg.q||sample.source!==m.source||!Number.isFinite(m.merit)||
-        !(m.p>=.5&&m.p<=1)||!Number.isFinite(m.form)||!Number.isFinite(m.local))continue
+        !(m.p>=.5&&m.p<=1)||!Number.isFinite(m.form)||!m.feature?.player&&!Number.isFinite(m.local))continue
      const proof=comparisonProof(sample,f.time,now)
      if(!proof)continue
      covered=true
@@ -201,9 +208,9 @@ function buildForty(games,groups,usage,now=Date.now()){
 function rationale(f,m){
  const {a,b,rates}=f.model
  const home=a.counts[m.name],away=b.counts[m.name]
- const risk={'Under 2,5':'Bastano 3 gol per perderlo','Under 3,5':'Con 4 gol l’esito salta','Over 1,5':'Serve almeno un secondo gol','Over 2,5':'Servono almeno 3 gol','Over 3,5':'Servono almeno 4 gol','Goal':'Devono segnare entrambe','No Goal':'Una squadra deve restare a zero','Multigol 2–4':'Fuori intervallo con meno di 2 o più di 4 gol','1X':'Rischio di vittoria ospite','X2':'Rischio di vittoria interna','12':'Rischio di pareggio'}[m.name]||'Il segno singolo esclude gli altri due risultati'
+ const risk=extraRisk(m.name)||{'Under 2,5':'Bastano 3 gol per perderlo','Under 3,5':'Con 4 gol l’esito salta','Over 1,5':'Serve almeno un secondo gol','Over 2,5':'Servono almeno 3 gol','Over 3,5':'Servono almeno 4 gol','Goal':'Devono segnare entrambe','No Goal':'Una squadra deve restare a zero','Multigol 2–4':'Fuori intervallo con meno di 2 o più di 4 gol','1X':'Rischio di vittoria ospite','X2':'Rischio di vittoria interna','12':'Rischio di pareggio'}[m.name]||'Il segno singolo esclude gli altri due risultati'
  const trend=trendLabel(m)+(m.shift==null?'':' · '+legPrice(m.first)+' → '+legPrice(m.price))
- return 'Esito in '+home+'/'+a.venue+' gare interne e '+away+'/'+b.venue+' trasferte. Ultime 5 · '+a.recentHits[m.name]+'/5 e '+b.recentHits[m.name]+'/5.<br>Gol stimati '+rates.map(num).join(' – ')+'.<br>'+trend+'.<br>'+esc(m.notes.join(' · ')||lineupStatus(f.model.context))+'<br>'+risk+'. Rischio di errore '+pct(1-m.p)
+ return (m.feature?.player?playerEvidence(m.feature.player):'Esito in '+home+'/'+a.venue+' gare interne e '+away+'/'+b.venue+' trasferte. Ultime 5 · '+a.recentHits[m.name]+'/5 e '+b.recentHits[m.name]+'/5.')+'<br>Gol stimati '+rates.map(num).join(' – ')+'.<br>'+trend+'.<br>'+esc(m.notes.join(' · ')||lineupStatus(f.model.context))+'<br>'+risk+'. Rischio di errore '+pct(1-m.p)
 
 }
 function previewSlips(wanted=0){
@@ -224,9 +231,11 @@ function ticketView(){
  if(day<today())return '<section class="panel"><h2>Giornata conclusa · '+fmt(day)+'</h2><p>Le proposte storiche conservano le quote di allora.</p><button data-archive="'+day+'">Apri archivio del giorno →</button></section>'
 
  const {best,ceiling,count,forty}=buildSlips(rows,$('market').value,averageOnly,discarded)
- const slip=best[selectedTarget]
+ const slip=best[selectedTarget],tracked=trackedSlip(selectedTarget)
  let html='<div class="row"><div class="tag">Schedine consigliate</div><small>'+fmt(day)+' · '+count+(count===1?' gara utile':' gare utili')+'</small></div>'
- html+='<div class="targets">'+targets.map(t=>'<button data-target="'+t+'" aria-pressed="'+(t===selectedTarget)+'"><small>Quota</small><strong>'+t+'</strong><span>'+(best[t]?num(best[t].total):'—')+'</span></button>').join('')+'</div>'
+ html+='<div class="targets">'+targets.map(t=>'<button data-target="'+t+'" aria-pressed="'+(t===selectedTarget)+'"><small>Quota</small><strong>'+t+'</strong><span>'+(best[t]?num(best[t].total):trackedSlip(t)?'Segui':'—')+'</span></button>').join('')+'</div>'
+ html+=tracking(selectedTarget)
+ if(tracked)html+='<div class="tag nextPicks">Nuove proposte · solo gare future</div>'
  html+='<div class="switches"><button data-mode="auto" aria-pressed="'+!averageOnly+'">Tutte le fonti</button><button data-mode="manual" aria-pressed="'+averageOnly+'">Solo medie</button></div>'
  if(selectedTarget===40&&!slip){
    html+=fortyMissing(forty)+previewSlips(40)
@@ -249,6 +258,7 @@ function ticketView(){
      return original.some(x=>x.id===key(f)&&x.time===f.time&&x.market===m.name&&x.q===l.q&&x.seen===m.series.at(-1).time)
    })
    html+='<p>'+(confirmed?'Bollettino del '+localClock(saved.at)+' · quote e orari ricontrollati':'Combinazione ricalcolata sui dati disponibili')+'</p>'
+   if(day===today())html+='<button class="wide follow" data-pin="1">'+(tracked?.local?'Sostituisci la schedina salvata':'Segui questa combinazione sul dispositivo')+'</button>'
    const averages=slip.legs.filter(l=>l.avg).length
    const source=averages===slip.legs.length?'Prodotto medie':averages?'Fonti miste':'Confronto indicativo'
    const product=slip.legs.reduce((p,l)=>p*l.p,1)
@@ -262,7 +272,7 @@ function ticketView(){
    html+=slip.legs.map(l=>{
      const f=rows[l.i],m=f.picks[l.j]
      const qtime=new Date(m.series.at(-1).time).toLocaleTimeString('it-IT',{...rome,hour:'2-digit',minute:'2-digit'})
-     return '<div class="leg"><button class="legmain" data-leg="'+l.i+'" data-index="'+l.j+'"><span><small>'+esc(f.league)+' · '+esc(f.time)+'</small><strong>'+name(f)+'</strong><b>'+m.name+' · '+pct(m.p)+'</b><small class="reason">'+rationale(f,m)+voteText(m.vote)+'</small></span><span class="amount"><strong>'+legPrice(l.q)+'</strong><small>'+((l.avg?'Media':esc(m.source))+'<br>'+qtime)+'</small></span></button><button class="omit" data-omit="'+l.i+'" data-index="'+l.j+'" aria-label="Escludi '+esc(m.name)+' per '+name(f)+'">×</button></div>'
+     return '<div class="leg"><button class="legmain" data-leg="'+l.i+'" data-index="'+l.j+'"><span><small>'+esc(f.league)+' · '+esc(f.time)+'</small><strong>'+name(f)+'</strong><b>'+esc(m.name)+' · '+pct(m.p)+'</b><small class="reason">'+rationale(f,m)+voteText(m.vote)+'</small></span><span class="amount"><strong>'+legPrice(l.q)+'</strong><small>'+((l.avg?'Media':esc(m.source))+'<br>'+qtime)+'</small></span></button><button class="omit" data-omit="'+l.i+'" data-index="'+l.j+'" aria-label="Escludi '+esc(m.name)+' per '+name(f)+'">×</button></div>'
    }).join('')
    }
    html+='<div class="summary"><div class="row"><b>Probabilità del modello</b><b class="warn">'+num(product*100)+'%</b></div><div class="row"><small>Probabilità implicita nel totale</small><small>'+num(100/slip.total)+'%</small></div>'+alert+'<p>Il modello assume eventi indipendenti. Il prodotto dei prezzi può differire dalla multipla offerta da un singolo operatore. Basta un esito errato per perdere la multipla.</p><small>'+slip.legs.map(l=>legPrice(l.q)).join(' × ')+' = '+num(slip.total)+'</small></div></section>'

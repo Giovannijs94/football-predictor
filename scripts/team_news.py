@@ -23,7 +23,7 @@ def norm(name):
     return re.sub('[^a-z0-9]','',unicodedata.normalize('NFKD',name.lower()))
 
 SYNONYMS={
- 'Verona':['Hellas Verona'],'Vicenza':['L.R. Vicenza'],'Sudtirol':['FC Südtirol'],
+ 'Roma':['AS Roma'],'Espanol':['Espanyol','RCD Espanyol'],'Verona':['Hellas Verona'],'Vicenza':['L.R. Vicenza'],'Sudtirol':['FC Südtirol'],
  'Virtus Entella':['Entella'],'Sp Lisbon':['Sporting CP','Sporting Lisbon'],'Sp Braga':['Braga','SC Braga'],
  'Alverca':['FC Alverca'],'Estoril':['Estoril Praia'],'Famalicao':['FC Famalicao'],
  'Hull':['Hull City'],'Leeds':['Leeds United'],'Man City':['Manchester City'],
@@ -89,10 +89,13 @@ def leaders(summary,team):
                 p=line['athlete']
                 m=re.search(r'(?:Goals|Assists):\s*(\d+)',line.get('displayValue',''))
                 if not m:continue
-                out.setdefault(p['id'],dict(name=p['displayName'],surname=p.get('lastName',''),id=p['id']))[field]=int(m[1])
+                item=out.setdefault(p['id'],dict(name=p['displayName'],surname=p.get('lastName',''),id=p['id']))
+                item[field]=int(m[1])
+                line=re.fullmatch(r'M: (\d+), G: (\d+): A: (\d+)',line.get('shortDisplayValue',''))
+                if line:item.update(matches=int(line[1]),goals=int(line[2]),assists=int(line[3]))
     return list(out.values())
 
-def espn_game(code,event_id,clubs,day,current,now,fetch):
+def espn_game(code,event_id,clubs,day,current,now,fetch,players=False):
     base=ESPN+code+'/summary?event='
     obj=json.loads(fetch(base+event_id))
     event=obj['header']['competitions'][0]
@@ -105,6 +108,10 @@ def espn_game(code,event_id,clubs,day,current,now,fetch):
         info=dict(leaders=leaders(obj,team))
         xi=lineup(row)
         if xi:info['confirmed']=xi
+        if players:
+            from score_feed import recent_players
+            old=(current.get('teams') or [{},{}])[index]
+            info['sample']=recent_players(obj,team,day,code,old,fetch)
         for recent in obj.get('lastFiveGames',[]):
             if recent['team']['id']!=team:continue
             games=[g for g in recent.get('events',[]) if as_time(g['gameDate'])<now]
@@ -155,12 +162,15 @@ def update(data,now,fetch=get):
                 key='|'.join([day,league,*clubs])
                 info=news.setdefault(key,{})
                 last=info.get('espn',{})
-                if last.get('checked') and kick-now>timedelta(minutes=100) and now-as_time(last['checked'])<timedelta(hours=6):continue
-                res=espn_game(code,ev['id'],[t['id'] for t in teams],day,last,now,fetch)
+                players=day==today and any(k.startswith(('Marcatore · ','Gol o assist · ')) for k in data.get('prices',{}).get(key,{}))
+                full=not players or all('sample' in t for t in last.get('teams',[{}]))
+                if full and last.get('checked') and kick-now>timedelta(minutes=100) and now-as_time(last['checked'])<timedelta(hours=6):continue
+                res=espn_game(code,ev['id'],[t['id'] for t in teams],day,last,now,fetch,players)
                 if res:
                     if last.get('teams'):
                         for a,b in zip(last['teams'],res['teams']):
                             if a.get('confirmed') and not b.get('confirmed'):b['confirmed']=a['confirmed']
+                            if a.get('sample') and not b.get('sample'):b['sample']=a['sample']
                             if a.get('leaders') and not b.get('leaders'):b['leaders']=a['leaders']
                     info['espn']=res
             except Exception as e:print('Partita ESPN',ev.get('id'),str(e)[:100])

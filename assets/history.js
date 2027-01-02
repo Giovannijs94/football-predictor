@@ -6,7 +6,7 @@ function normalize(f){
  return {date:f.date.slice(0,10),time,league:f.league,home:aliases[f.home]||f.home,away:aliases[f.away]||f.away,
   closed:['POSTPONED','CANCELLED','CANCELED','LIVE','IN_PLAY','SUSPENDED'].includes(f.status),
   state:({POSTPONED:'Rinviata',CANCELLED:'Annullata',CANCELED:'Annullata',IN_PLAY:'In corso',LIVE:'In corso',SUSPENDED:'Sospesa'})[f.status],
-  goals:f.goals_home!=null&&f.goals_away!=null?[f.goals_home,f.goals_away]:null}
+  goals:!['POSTPONED','CANCELLED','CANCELED','LIVE','IN_PLAY','SUSPENDED','HALFTIME','IN_PROGRESS','PAUSED'].includes(f.status)&&f.goals_home!=null&&f.goals_away!=null?[f.goals_home,f.goals_away]:null}
 }
 function schedule(base,italy,data,manual){
  const games=new Map()
@@ -45,24 +45,20 @@ function combineTips(data,manual){
  }
  return merged
 }
-function outcome(m,[a,b]){
- const w=a>b?'1':a<b?'2':'X'
- if(/^(1|2|X|12|1X|X2)$/.test(m))return m.includes(w)
- if(m==='Goal'||m==='No Goal')return (a*b>0)===(m==='Goal')
- if(m==='Multigol 2–4')return a+b>=2&&a+b<=4
- if(m==='1 DNB'||m==='2 DNB')return w==='X'?'refund':w===m[0]
- if(/^[12] \+ (Under 3,5|Goal)$/.test(m))return m.split(' + ').every(k=>outcome(k,[a,b])===true)
- if(/^(Over|Under) [123],5$/.test(m))return (a+b>Number(m.split(' ')[1].replace(',','.')))===(m[0]==='O')
- return null
-}
 function auditLeg(l,event){
  const [a,b]=event.goals,lines=[],tags=[]
  const add=(tag,line)=>{tags.push(tag);lines.push(line)}
- if(l.market==='Goal')add('Una squadra a secco','Almeno una delle due squadre non ha segnato.')
+ if(l.market==='1–4 1T + 1–4 2T'||l.market.startsWith('PT/FT')||/^Multigol [12]T/.test(l.market))
+   add('Parziale errato','Intervallo '+event.ht.join('–')+', finale '+event.goals.join('–')+'.')
+ else if(l.market.includes(' + ')){
+   const wrong=l.market.split(' + ').filter(k=>outcome(k,event.goals)===false)
+   add('Combo incompleta','Condizioni mancate · '+wrong.join(', ')+'.')
+ }else if(l.feature?.player)add('Giocatore','Il tabellino individuale non conferma la giocata.')
+ else if(l.market==='Goal')add('Una squadra a secco','Almeno una delle due squadre non ha segnato.')
  else if(l.market==='12'&&a===b)add('Pareggio escluso','Il pareggio ha fatto saltare il segno 12.')
  else if(l.market.startsWith('Over'))add('Gol sotto soglia','Totale di '+(a+b)+' gol, inferiore alla soglia scelta.')
  else if(l.market.startsWith('Under'))add('Gol sopra soglia','Totale di '+(a+b)+' gol, superiore alla soglia scelta.')
- else if(l.market.startsWith('Multigol'))add('Fuori intervallo','La partita si è chiusa con '+(a+b)+' gol.')
+ else if(l.market.startsWith('Multigol'))add('Fuori intervallo','Esito fuori fascia con risultato finale '+a+'–'+b+'.')
  else add('Segno errato','Risultato finale incompatibile con '+l.market+'.')
  if(l.rate)lines.push('Gol previsti '+l.rate.map(x=>x.toFixed(2)).join(' / ')+'.')
  if(event.xg){
@@ -89,18 +85,14 @@ function ledger(games,archive,tips,variants=[]){
    let q=1,won=true,priced=true,waiting=false,live=false,refunded=0
    const details=legs.map(l=>{
      const f=byId.get(l.id),g=f?.done?f.goals:null
-     let ok=g?outcome(l.market,g):f?.state==='Annullata'?'refund':null
-     if(g&&l.market==='1–4 1T + 1–4 2T'&&f.ht){
-       const first=f.ht[0]+f.ht[1],second=g[0]+g[1]-first
-       ok=first>=1&&first<=4&&second>=1&&second<=4
-     }
+     const ok=g?outcome(l.market,g,f.ht,f.players,l.feature?.player):f?.state==='Annullata'?'refund':null
      if(ok==null)waiting=true
-     if(f?.state==='In corso')live=true
+     if(['In corso','Intervallo'].includes(f?.state)&&!f.done)live=true
      if(ok===false)won=false
      if(ok==='refund')refunded++
      else if(l.q>1)q*=l.q
      else priced=false
-     return {...l,g,ok,state:f?.state,audit:ok===false?auditLeg(l,f):null}
+     return {...l,g,ok,stream:f?.stream,ht:f?.ht,state:g&&ok==null?'Da verificare':f?.state,audit:ok===false?auditLeg(l,f):null}
    })
    const status=!won?'Persa':waiting?(live?'In corso':'In attesa'):refunded===legs.length?(details.every(l=>l.state==='Annullata')?'Annullata':'Rimborsata'):'Vinta'
    const original=legs.every(l=>l.q>1)?legs.reduce((s,l)=>s*l.q,1):null

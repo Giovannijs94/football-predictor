@@ -145,13 +145,17 @@ def record(day,league,home,away,market,value,source,kick=None,**meta):
             return
         seq.clear()
     stamp=int(now.timestamp()*1000)
+    if meta.get('direct'):
+        stamp=int(time.time()*1000)
+        meta['compared']=stamp
     if seq and seq[-1]['time']==stamp:return
     seq.append(dict(price=q,time=stamp,source=source,kick=kick,**meta))
     if len(seq)>1:
         # Keep full comparison evidence in the archive and latest reading, not every trend point.
         for k in ('providers','compared','link','other','marketMax'):
             seq[-2].pop(k,None)
-    del seq[:-48]
+    if meta.get('direct'):del seq[:-6]
+    else:del seq[:-48]
 
 from market_sources import football_price,compare
 
@@ -177,7 +181,10 @@ for code,league in ([] if quick else codes.items()):
                     event['ht']=[int(r['HTHG']),int(r['HTAG'])]
                 if r.get('HxG') and r.get('AxG'):event['xg']=[float(r['HxG']),float(r['AxG'])]
                 if r.get('HR','').isdigit() and r.get('AR','').isdigit():event['red']=[int(r['HR']),int(r['AR'])]
-                data.setdefault('events',{})[ident]=event
+                old=data.setdefault('events',{}).get(ident,{})
+                if old.get('date')==event['date'] and old.get('goals')==event['goals']:
+                    event={**old,**event}
+                data['events'][ident]=event
         else:problem('Statistiche '+league,'Serie arretrata')
     except Exception as e: problem('Statistiche '+league,e)
 if train and len(inputs)==len(codes):

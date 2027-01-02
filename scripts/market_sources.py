@@ -157,3 +157,6 @@ def compare(data,now,record,problem,quick):
                 print('Betscanner',key,str(e)[:90])
     if failures:problem('Confronti bookmaker mancanti · '+str(failures),'')
     print('Confronti Betscanner',len(jobs),'errori',failures)
+    if not os.getenv('LOCAL_CSV') and jobs:
+        from extra_prices import collect_offers
+        collect_offers(data,now,jobs,record,quick)

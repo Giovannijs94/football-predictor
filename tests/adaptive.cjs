@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=p=>JSON.parse(fs.readFileSync('data/'+p+'.json'))
 const {schedule,select,ledger,key,aggregateArchive,combineTips,summaryOf}=vm.runInNewContext(
- ['model','history'].map(n=>fs.readFileSync('assets/'+n+'.js','utf8')).join('\n')+
+ ['markets','model','history'].map(n=>fs.readFileSync('assets/'+n+'.js','utf8')).join('\n')+
  ';({schedule,select,ledger,key,aggregateArchive,combineTips,summaryOf})')
 const m=read('editorial'),d=read('scout'),r=read('replays'),study=read('manual-analysis')
 const archived=JSON.stringify(d.archive)

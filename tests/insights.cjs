@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const vm=require('node:vm')
 const {marketSignal,matchSignals,select,teamContext}=vm.runInNewContext(
- require('node:fs').readFileSync('assets/model.js','utf8')+';({marketSignal,matchSignals,select,teamContext})')
+ require('node:fs').readFileSync('assets/markets.js','utf8')+'\n'+require('node:fs').readFileSync('assets/model.js','utf8')+';({marketSignal,matchSignals,select,teamContext})')
 const now=Date.now()
 const sample=(price,time=now,source='A')=>({price,time,source})
 const over='Over 2,5',under='Under 2,5',u35='Under 3,5'
